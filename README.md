@@ -1,0 +1,81 @@
+# RitualPay — Confidential AI-Agent Payroll (Zama × BNB Chain)
+
+**BNB Chain Privacy Hackathon — Zama track (Confidential Onchain Finance)**
+Deadline submit: **15 Jan 2027 23:59 UTC = 16 Jan 2027 06:59 WIB** · Judging selesai 22 Jan 2027
+Hadiah track: 10.000 cUSDT, s.d. 5 pemenang (3.500 / 2.500 / 2.000 / 1.000 / 1.000)
+
+Identitas: GitHub **Vanialla22** · email navamulya@gmail.com · presenter video demo: **Nara**
+**Nol modal, testnet saja.** Tidak ada mainnet, tidak ada dana asli.
+
+## Ide
+
+Payroll untuk AI agent yang nominalnya terenkripsi end-to-end:
+
+- Employer membayar agent dalam **cUSDCMock (ERC-7984)** di BSC testnet — nominal gaji
+  adalah ciphertext `euint64`, tidak terbaca publik maupun agent lain.
+- Kontrak `RitualPay` memeriksa **cap gaji terenkripsi** dengan FHE (`FHE.le` + `FHE.select`):
+  pembayaran di atas cap otomatis jadi transfer terenkripsi 0, tanpa revert yang membocorkan nominal.
+- **Selective disclosure:** hanya employer + agent penerima (+ auditor yang di-grant ACL)
+  yang bisa decrypt nominalnya lewat relayer Zama (EIP-712 user decryption).
+- Agent penerima diverifikasi identitasnya (AgentRitual NFT, read-only check) sebelum payroll jalan.
+- Yang tetap publik: alamat, timing, kontrak token — sesuai desain Zama, KYT/AML tetap bisa jalan.
+
+Kenapa confidentiality esensial: gaji agent = data sensitif bisnis. Di chain publik biasa
+semua nominal terbaca; di sini kontrak tetap bisa menegakkan aturan (cap, budget) tanpa
+pernah melihat angkanya.
+
+## Spike terverifikasi (22 Des 2026)
+
+Jalankan sendiri: `python3 scripts/spike-check.py` (read-only, tanpa key, tanpa tx)
+
+| Cek | Hasil |
+|---|---|
+| RPC BSC testnet | chainId **97** ✓ (publicnode), block 149.907.241 saat cek |
+| cUSDCMock | `0xbD875FBC6048461f703691793049Da082CeF9e78` hidup, `symbol=cUSDCMock`, `decimals=6` ✓ |
+| Confidential registry | `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43` hidup ✓ |
+| Relayer testnet | `https://relayer.testnet.zama.org` terjangkau (403 di root = butuh path API) ✓ |
+| **Relayer API key** | **TIDAK perlu di testnet.** Preset `bscTestnet` jalan apa adanya, `auth` dikosongkan. Key hanya untuk relayer mainnet Zama. (docs SDK resmi) |
+| SDK | `@zama-fhe/sdk` 3.x, preset `bscTestnet` dari `@zama-fhe/sdk/chains`; Solidity `@fhevm/solidity`; token ERC-7984 via `@openzeppelin/confidential-contracts` |
+| Faucet tBNB | Resmi BNB Chain: 0,3 tBNB/24 jam — **tapi syarat hold 0,002 BNB mainnet** (anti-bot, hanya dibaca). Alternatif nol-syarat-mainnet: Discord/Telegram resmi BNB Chain (ticket/bot, s.d. 0,3 tBNB/hari), thirdweb 0,01 tBNB/hari connect wallet. |
+
+Catatan jujur spike:
+- Bytecode cUSDCMock/registry kecil (212/176 byte) = proxy, normal.
+- Alamat USDCMock (underlying buat wrap/unwrap) belum terverifikasi langsung — ambil dari
+  registry on-chain / docs Zama saat build, jangan tebak alamat.
+- Cara dapat saldo cUSDCMock untuk demo (faucet mock vs wrap USDCMock) perlu dikonfirmasi
+  di docs/tutorial Zama saat spike build minggu pertama.
+- Faucet resmi butuh saldo mainnet kecil sebagai anti-bot — **keputusan Vanilla**; jalur
+  Discord/Telegram resmi tidak butuh itu. Tidak ada modal yang dikeluarkan tanpa persetujuan.
+
+## Rencana build
+
+1. **Minggu 1 (23–29 Des):** daftar HackQuest (Vanilla, GitHub Vanialla22) → clone
+   `zama-ai/fhevm-hardhat-template`, tambah network BSC testnet (97) → kontrak `RitualPay`
+   (cap terenkripsi + confidentialTransfer cUSDCMock) → test mock lokal → deploy testnet.
+2. **Minggu 2 (30 Des–5 Jan):** frontend demo (employer bayar, agent decrypt gaji sendiri,
+   publik lihat ciphertext) pakai `@zama-fhe/sdk` preset `bscTestnet`, relayer `web()`.
+3. **Minggu 3 (6–13 Jan):** polish, selective-disclosure auditor view, README final,
+   video demo 3 menit presenter **Nara** (Bahasa Indonesia, subtitle Inggris), post X.
+4. **Target submit internal 13 Jan**, deadline resmi 16 Jan 06:59 WIB.
+
+Submit wajib (Zama track): app berfungsi di BSC testnet, kode kontrak + frontend,
+website demo jalan, dokumentasi, video demo 3 menit, thread/artikel X.
+
+## Struktur
+
+```
+contracts/RitualPay.sol   # sketsa kontrak (belum deploy)
+scripts/spike-check.py    # cek read-only chain/token/relayer
+docs/spike-findings.md    # temuan + sumber
+package.json              # dependensi rencana (belum di-install)
+.env.example              # variabel testnet saja — key TIDAK pernah di-commit
+```
+
+## Sumber
+
+- Zama multichain BNB: https://www.zama.org/post/zama-is-now-multichain-bringing-confidentiality-to-the-bnb-chain-ecosystem
+- Zama Developer Program Season 6: https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain
+- BNB Privacy Hackathon: https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes
+- SDK config (relayer tanpa key di testnet): https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/configuration.md
+- Faucet tBNB: https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/
+- Daftar: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
