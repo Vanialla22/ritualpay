@@ -5,3 +5,5 @@ cache/
 *.key
 *.log
 *-result.json
+
+frontend/screenshots/

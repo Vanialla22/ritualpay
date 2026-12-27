@@ -86,4 +86,18 @@ package.json              # dependensi rencana (belum di-install)
 - cUSDCMock (ERC-7984): `0xbD875FBC6048461f703691793049Da082CeF9e78`
 - Bukti end-to-end: cap terenkripsi 500, bayar tester 250 masuk, bayar 900 lewat cap jadi 0,
   decrypt totalPaid = 250, paymentCount = 4. Detail tx di `deployments-bsc-testnet.json`.
-- Frontend premium belum dibangun; `frontend/index.html` masih demo statis awal.
+- Frontend on-chain: `frontend/index.html` + `frontend/src/onchain.js` (bundle
+  `frontend/assets/onchain.js`, lazy-load saat aksi wallet pertama). Connect wallet
+  injected (tanpa Reown), chain 97, baca paymentCount/handle live, deploy RitualPay
+  milik user (employer kanonis = wallet demo), mint+wrap USDCMock→cUSDCMock,
+  setOperator, encrypt cap/gaji via relayer Zama, setSalaryCap, pay, grantAuditor,
+  decrypt saldo/totalPaid pakai tanda tangan izin (tombol mata). Semua write
+  ditandatangani wallet user; tidak ada key di frontend.
+  Rebuild bundle: `npx -y esbuild frontend/src/onchain.js --bundle --minify
+  --format=esm --platform=browser --target=es2022
+  --alias:node:url=./frontend/src/node-url-shim.js
+  --outfile=frontend/assets/onchain.js`
+  Terverifikasi 28 Des 2026 end-to-end dari browser Chromium (localhost):
+  connect, deploy RitualPay sendiri, mint+wrap, encrypt cap 500, pay 250,
+  over-cap 900 -> 0, decrypt mata tampil 750 cUSDCMock. 8 tx BSC testnet
+  sukses, nol page error.
