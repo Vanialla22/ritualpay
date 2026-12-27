@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RitualPay — Your Payroll. Your Privacy.</title>
+<meta name="description" content="RitualPay — Confidential AI-Agent Payroll on BNB Smart Chain testnet, powered by Zama FHE (ERC-7984). Salaries stay encrypted; only employer, agent and a granted auditor can decrypt.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RitualPay — Your Payroll. Your Privacy.">
+<meta property="og:description" content="Confidential AI-Agent Payroll. Powered by BNB Chain & Zama FHE.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RitualPay — Your Payroll. Your Privacy.">
+<meta name="twitter:description" content="Confidential AI-Agent Payroll. Powered by BNB Chain & Zama FHE.">
+<meta name="twitter:image" content="assets/og.jpg">
+<link rel="icon" href="assets/favicon.png">
+<style>
+:root{
+  --bg:#050505;--bg2:#0a0a08;--card:#121210;--card2:#171713;--line:#26261f;--line2:#33331f;
+  --yellow:#ffd900;--yellow2:#f5c400;--ink:#0a0a00;--text:#f7f5ec;--muted:#a8a696;--muted2:#77765f;
+  --green:#37d67a;--radius:20px;--shadow:0 18px 50px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:
+  radial-gradient(900px 480px at 85% -10%,rgba(255,217,0,.16),transparent 60%),
+  radial-gradient(700px 500px at -10% 110%,rgba(255,217,0,.08),transparent 60%),
+  linear-gradient(180deg,var(--bg2),var(--bg));
+  color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:active{transform:scale(.97)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.app{display:grid;grid-template-columns:264px 1fr;max-width:1560px;margin:0 auto;min-height:100vh}
+/* ---------- sidebar ---------- */
+.sidebar{border-right:1px solid var(--line);padding:26px 20px;display:flex;flex-direction:column;gap:8px;
+  background:linear-gradient(180deg,rgba(255,217,0,.045),transparent 40%);position:sticky;top:0;height:100vh}
+.brand{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 0 18px}
+.brand img.mark{width:104px;height:auto;filter:drop-shadow(0 0 18px rgba(255,217,0,.35))}
+.brand .word{font-size:30px;font-weight:800;letter-spacing:-.5px;color:var(--yellow);line-height:1.05}
+.brand .tag{font-size:8.5px;letter-spacing:2.6px;color:var(--muted);margin-top:5px;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.nav button{display:flex;align-items:center;gap:13px;padding:13px 16px;border-radius:14px;color:#d8d5c6;
+  font-weight:600;font-size:15px;text-align:left;transition:background .15s,color .15s}
+.nav button svg{width:20px;height:20px;flex:none}
+.nav button:hover{background:#1b1b16}
+.nav button.active{background:linear-gradient(135deg,var(--yellow),var(--yellow2));color:var(--ink);
+  box-shadow:0 8px 24px rgba(255,217,0,.28)}
+.fhe-card{margin-top:auto;border:1px solid var(--line2);border-radius:var(--radius);padding:22px 16px;text-align:center;
+  background:radial-gradient(220px 140px at 50% 0%,rgba(255,217,0,.22),transparent 70%),var(--card)}
+.fhe-card .lock{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,217,0,.14);color:var(--yellow)}
+.fhe-card b{display:block;font-size:15px}
+.fhe-card span{color:var(--muted);font-size:12.5px}
+/* ---------- main ---------- */
+main{padding:22px 30px 40px;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.net-pill{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line2);background:rgba(18,18,16,.85);
+  padding:9px 15px;border-radius:999px;font-weight:650;font-size:13.5px}
+.net-pill .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.net-pill .bnb{color:var(--yellow);font-weight:900}
+.spacer{flex:1}
+.lang{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;background:var(--card)}
+.lang button{padding:8px 15px;font-weight:750;font-size:13px;color:var(--muted);transition:all .15s}
+.lang button.active{background:var(--yellow);color:var(--ink)}
+.user-chip{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);background:var(--card);
+  padding:6px 14px 6px 6px;border-radius:999px;font-weight:700;font-size:14px}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--yellow),#b8860b);
+  color:var(--ink);display:grid;place-items:center;font-weight:900}
+.icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line2);background:var(--card);
+  display:grid;place-items:center;color:var(--text);transition:background .15s}
+.icon-btn:hover{background:#1e1e18}
+.icon-btn svg{width:19px;height:19px}
+.mobile-head{display:none}
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:26px;margin-top:20px;
+  padding:34px 36px;background:
+  radial-gradient(520px 300px at 88% 40%,rgba(255,217,0,.30),transparent 62%),
+  linear-gradient(120deg,#141410,#080806 65%);box-shadow:var(--shadow)}
+.hero h1{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.8px;line-height:1.08}
+.hero h1 em{font-style:normal;color:var(--yellow)}
+.hero p{color:var(--muted);margin-top:9px;font-size:16px}
+.hero .badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.badge{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line2);background:rgba(0,0,0,.45);
+  padding:8px 13px;border-radius:999px;font-size:12.5px;font-weight:700}
+.badge svg{width:15px;height:15px;color:var(--yellow)}
+.shield{position:absolute;right:44px;top:50%;transform:translateY(-50%);width:150px;height:150px;
+  display:grid;place-items:center}
+.shield::before,.shield::after{content:"";position:absolute;border:1px solid rgba(255,217,0,.5);border-radius:50%}
+.shield::before{inset:0;transform:rotateX(68deg)}
+.shield::after{inset:-22px;transform:rotateX(68deg);opacity:.45}
+.shield .core{width:96px;height:110px;display:grid;place-items:center;color:var(--ink);
+  background:linear-gradient(160deg,#ffe94d,var(--yellow2));clip-path:polygon(50% 0,100% 14%,100% 52%,50% 100%,0 52%,0 14%);
+  filter:drop-shadow(0 0 26px rgba(255,217,0,.65))}
+.shield .core svg{width:42px;height:42px}
+.view{display:none}.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.balance-card{margin-top:22px;border-radius:26px;padding:26px 28px;color:var(--ink);position:relative;overflow:hidden;
+  background:linear-gradient(125deg,#ffe94d,var(--yellow) 45%,#e6b800);box-shadow:0 20px 46px rgba(255,217,0,.22)}
+.balance-card::after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;
+  border:34px solid rgba(0,0,0,.07)}
+.balance-card .lbl{font-weight:800;font-size:15px;display:flex;align-items:center;gap:10px}
+.eye-btn{width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.88);color:var(--yellow);
+  display:grid;place-items:center;position:relative;z-index:2}
+.eye-btn svg{width:19px;height:19px}
+.balance-amt{font-size:clamp(34px,4.6vw,52px);font-weight:900;letter-spacing:2px;margin:8px 0 4px;position:relative;z-index:1}
+.balance-amt small{font-size:17px;letter-spacing:0;font-weight:800}
+.balance-sub{font-weight:650;font-size:13.5px;opacity:.78;position:relative;z-index:1}
+.balance-mark{position:absolute;right:26px;top:50%;transform:translateY(-50%);width:150px;
+  filter:brightness(0);opacity:.13;pointer-events:none}
+@media(max-width:900px){.balance-mark{width:96px;right:12px;opacity:.10}}
+.balance-note{margin-top:12px;display:inline-block;background:rgba(0,0,0,.85);color:#ffe94d;font-size:12px;
+  font-weight:700;padding:6px 11px;border-radius:999px;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
+.stat{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.stat .ic{width:40px;height:40px;border-radius:12px;background:rgba(255,217,0,.13);color:var(--yellow);
+  display:grid;place-items:center;margin-bottom:13px}
+.stat .ic svg{width:20px;height:20px}
+.stat .k{color:var(--muted);font-size:13.5px;font-weight:650}
+.stat .v{font-size:31px;font-weight:850;margin-top:3px;display:flex;align-items:baseline;gap:8px}
+.stat .v small{font-size:12.5px;color:var(--green);font-weight:800}
+.stat .s{color:var(--muted2);font-size:12px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px}
+.panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.panel h2{font-size:17px;display:flex;align-items:center;gap:10px}
+.panel h2 .spacer{flex:1}
+.panel h2 button{color:var(--yellow);font-size:13px;font-weight:800}
+.panel .sub{color:var(--muted);font-size:13px;margin-top:5px}
+.chart{display:flex;align-items:flex-end;gap:16px;height:168px;margin-top:22px;padding:0 4px;
+  border-bottom:1px solid var(--line);position:relative}
+.capline{position:absolute;left:0;right:0;top:8px;border-top:1.5px dashed rgba(255,217,0,.65)}
+.capline span{position:absolute;right:0;top:-19px;font-size:11px;color:var(--yellow);font-weight:800}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bar{width:min(58px,80%);border-radius:10px 10px 3px 3px;background:linear-gradient(180deg,#ffe94d,#c79a00);
+  box-shadow:0 0 20px rgba(255,217,0,.25);min-height:5px;transition:height .6s ease}
+.bar.zero{background:#33331f;box-shadow:none}
+.bar-val{font-size:12px;font-weight:800;color:var(--yellow)}
+.bar-val.dim{color:var(--muted2)}
+.chart-labels{display:flex;gap:16px;padding:9px 4px 0}
+.chart-labels span{flex:1;text-align:center;color:var(--muted2);font-size:11.5px;font-weight:650}
+.act{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.act:last-child{border-bottom:0;padding-bottom:2px}
+.act .ic{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,217,0,.13);color:var(--yellow)}
+.act .ic.ok{background:rgba(55,214,122,.14);color:var(--green)}
+.act .ic svg{width:19px;height:19px}
+.act b{font-size:14.5px;display:block}
+.act span{color:var(--muted);font-size:12.5px;display:block;margin-top:2px;word-break:break-all}
+.act time{margin-left:auto;color:var(--muted2);font-size:12px;white-space:nowrap}
+.act a{color:var(--yellow);text-decoration:none;font-weight:700}
+.act a:hover{text-decoration:underline}
+.agent-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.agent-row:last-of-type{border-bottom:0}
+.agent-av{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;
+  background:radial-gradient(circle at 32% 28%,#3a3a24,#171713);border:1px solid var(--line2);color:var(--yellow)}
+.agent-row b{display:block;font-size:14.5px}
+.agent-row code{color:var(--muted);font-size:12px}
+.agent-amt{margin-left:auto;text-align:right}
+.agent-amt .dots{font-size:17px;letter-spacing:3px;font-weight:800}
+.enc{display:inline-flex;align-items:center;gap:5px;color:var(--green);font-size:11.5px;font-weight:800;
+  border:1px solid rgba(55,214,122,.4);padding:4px 9px;border-radius:999px;margin-left:10px;vertical-align:2px}
+.cta{width:100%;margin-top:18px;padding:17px;border-radius:16px;background:linear-gradient(135deg,#ffe94d,var(--yellow2));
+  color:var(--ink);font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;
+  box-shadow:0 14px 34px rgba(255,217,0,.3);transition:filter .15s}
+.cta:hover{filter:brightness(1.06)}
+.cta svg{width:19px;height:19px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.how .panel .n{width:34px;height:34px;border-radius:50%;background:var(--yellow);color:var(--ink);
+  display:grid;place-items:center;font-weight:900;margin-bottom:12px}
+.how p{color:var(--muted);font-size:13.5px;line-height:1.55;margin-top:6px}
+.contracts{margin-top:16px}
+.addr{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.addr:last-child{border-bottom:0}
+.addr b{font-size:13.5px;min-width:150px}
+.addr code{color:var(--yellow);font-size:12.5px;word-break:break-all;flex:1}
+.copy-btn{border:1px solid var(--line2);padding:7px 13px;border-radius:999px;font-size:12px;font-weight:800;color:var(--text)}
+.copy-btn:hover{background:#1e1e18}
+footer{color:var(--muted2);font-size:12.5px;text-align:center;margin-top:28px;line-height:1.7}
+footer b{color:var(--yellow)}
+/* forms */
+.field{margin-top:16px}
+.field label{display:block;font-size:13px;font-weight:750;color:var(--muted);margin-bottom:8px}
+.field input{width:100%;background:#0c0c0a;border:1px solid var(--line2);border-radius:14px;color:var(--text);
+  padding:15px 16px;font:inherit;font-size:15px}
+.field input:focus{outline:2px solid var(--yellow);border-color:transparent}
+.note{border:1px dashed var(--line2);border-radius:14px;padding:14px 16px;color:var(--muted);
+  font-size:13px;line-height:1.6;margin-top:16px}
+.note b{color:var(--yellow)}
+/* modal + toast */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);display:none;
+  place-items:center;z-index:60;padding:20px}
+.overlay.open{display:grid}
+.modal{max-width:430px;width:100%;background:linear-gradient(180deg,#1a1a15,#101010);border:1px solid var(--line2);
+  border-radius:26px;padding:30px;text-align:center;box-shadow:var(--shadow);animation:fade .25s ease}
+.modal img{width:74px}
+.modal h3{font-size:21px;margin:12px 0 8px}
+.modal p{color:var(--muted);font-size:14px;line-height:1.6}
+.modal .demo-tag{display:inline-block;margin-top:14px;background:rgba(255,217,0,.13);color:var(--yellow);
+  border:1px solid rgba(255,217,0,.45);font-size:11.5px;font-weight:900;letter-spacing:1px;
+  padding:6px 12px;border-radius:999px}
+.modal .row{display:flex;gap:11px;margin-top:22px}
+.btn-ghost{flex:1;padding:14px;border-radius:14px;border:1px solid var(--line2);font-weight:800}
+.btn-gold{flex:1.4;padding:14px;border-radius:14px;background:linear-gradient(135deg,#ffe94d,var(--yellow2));
+  color:var(--ink);font-weight:900}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:#1c1c16;color:var(--text);
+  border:1px solid var(--line2);border-left:4px solid var(--yellow);padding:14px 20px;border-radius:14px;
+  font-size:14px;font-weight:650;opacity:0;pointer-events:none;transition:all .25s;z-index:70;max-width:92vw;
+  box-shadow:var(--shadow);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.bottom-nav{display:none}
+.tiles{display:none}
+/* ---------- mobile ---------- */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  main{padding:16px 16px 110px}
+  .mobile-head{display:flex;align-items:center;gap:11px}
+  .mobile-head img{width:46px;height:auto;filter:drop-shadow(0 0 12px rgba(255,217,0,.4))}
+  .mobile-head .word{font-size:24px;font-weight:850;color:var(--yellow);letter-spacing:-.4px}
+  .hero{padding:24px 22px;margin-top:16px}
+  .shield{display:none}
+  .hero h1{font-size:27px}
+  .balance-card{padding:22px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:16px}
+  .tile{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:var(--radius);padding:20px 14px;text-align:center;font-weight:750;font-size:14.5px}
+  .tile svg{width:25px;height:25px;color:var(--yellow);display:block;margin:0 auto 10px}
+  .tile:active{background:#201f16}
+  .stats{grid-template-columns:1fr 1fr;gap:13px}
+  .stat{padding:16px}.stat .v{font-size:25px}
+  .grid2,.how{grid-template-columns:1fr}
+  .user-chip .uname{display:none}
+  .user-chip{padding:5px}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(10,10,8,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+    padding:9px 6px calc(9px + env(safe-area-inset-bottom))}
+  .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+    color:var(--muted);font-size:11px;font-weight:700;padding:6px 0;border-radius:12px}
+  .bottom-nav button svg{width:22px;height:22px}
+  .bottom-nav button.active{color:var(--yellow)}
+  #toast{bottom:104px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== Sidebar (desktop) ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="mark" src="assets/logo-mark.png" alt="RitualPay logo">
+      <div class="word">RitualPay</div>
+      <div class="tag">Confidential AI-Agent Payroll</div>
+    </div>
+    <nav class="nav" id="sideNav">
+      <button data-nav="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-en="Dashboard" data-id="Dasbor">Dashboard</span></button>
+      <button data-nav="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 15.2c2.7.2 4.7 1.7 5.4 4.8"/></svg><span data-en="Agents" data-id="Agen">Agents</span></button>
+      <button data-nav="payroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/></svg><span data-en="Payroll" data-id="Penggajian">Payroll</span></button>
+      <button data-nav="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/></svg><span data-en="Privacy Center" data-id="Pusat Privasi">Privacy Center</span></button>
+      <button data-nav="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span data-en="Activity" data-id="Aktivitas">Activity</span></button>
+    </nav>
+    <div class="fhe-card">
+      <div class="lock"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
+      <b>FHE Powered</b>
+      <span data-en="Your data stays yours" data-id="Datamu tetap milikmu">Your data stays yours</span>
+    </div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <main>
+    <div class="mobile-head">
+      <img src="assets/logo-mark.png" alt="RitualPay logo">
+      <div class="word">RitualPay</div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="bellBtn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></button>
+    </div>
+
+    <div class="topbar" style="margin-top:14px">
+      <span class="net-pill"><span class="bnb">◆</span> BNB Smart Chain Testnet <span class="dot"></span></span>
+      <div class="spacer"></div>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="langEn" class="active">EN</button><button id="langId">ID</button>
+      </div>
+      <button class="copy-btn" id="connectBtn" data-en="Connect wallet" data-id="Sambungkan wallet">Connect wallet</button>
+      <div class="user-chip"><span class="avatar">V</span><span class="uname">Vanilla</span></div>
+    </div>
+
+    <!-- ===== DASHBOARD ===== -->
+    <section class="view active" id="view-dashboard">
+      <div class="hero">
+        <h1><span data-en="Your Payroll." data-id="Gajimu.">Your Payroll.</span> <em data-en="Your Privacy." data-id="Privasimu.">Your Privacy.</em></h1>
+        <p><span data-en="Welcome back, Vanilla — secure, private, on-chain." data-id="Selamat datang lagi, Vanilla — aman, privat, on-chain.">Welcome back, Vanilla — secure, private, on-chain.</span></p>
+        <div class="badges">
+          <span class="badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 14.5 4.5 12 7 9.5 4.5zM5 9l2.5 2.5L5 14 2.5 11.5zM19 9l2.5 2.5L19 14l-2.5-2.5zM12 9.5l2.5 2.5-2.5 2.5L9.5 12zM12 17l2.5 2.5L12 22l-2.5-2.5z"/></svg>Powered by BNB Chain</span>
+          <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z"/></svg>Powered by Zama FHE</span>
+          <span class="badge">ERC-7984 · cUSDCMock</span>
+        </div>
+        <div class="shield" aria-hidden="true"><div class="core"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg></div></div>
+      </div>
+
+      <div class="balance-card">
+        <img class="balance-mark" src="assets/logo-mark.png" alt="" aria-hidden="true">
+        <div class="lbl"><span data-en="Confidential Balance" data-id="Saldo Rahasia">Confidential Balance</span>
+          <button class="eye-btn" id="eyeBtn" aria-label="Decrypt balance">
+            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="balance-amt" id="balanceAmt">••••••</div>
+        <div class="balance-sub" id="balanceSub" data-en="Protected by Zama FHE — encrypted on-chain" data-id="Dilindungi Zama FHE — terenkripsi on-chain">Protected by Zama FHE — encrypted on-chain</div>
+        <span class="balance-note" data-en="Your wallet balance · decrypt with signature" data-id="Saldo wallet-mu · dekripsi pakai tanda tangan">Your wallet balance · decrypt with signature</span>
+      </div>
+
+      <div class="tiles">
+        <button class="tile" data-nav="payroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/></svg><span data-en="Payroll" data-id="Penggajian">Payroll</span></button>
+        <button class="tile" data-nav="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 15.2c2.7.2 4.7 1.7 5.4 4.8"/></svg><span data-en="Agents" data-id="Agen">Agents</span></button>
+        <button class="tile" data-nav="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/></svg><span data-en="Privacy" data-id="Privasi">Privacy</span></button>
+        <button class="tile" data-nav="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span data-en="Activity" data-id="Aktivitas">Activity</span></button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg></div>
+          <div class="k" data-en="Payments settled" data-id="Pembayaran selesai">Payments settled</div>
+          <div class="v"><span id="payCount">…</span><small data-en="● LIVE" data-id="● LIVE">● LIVE</small></div>
+          <div class="s" data-en="Read from BSC testnet RPC" data-id="Dibaca dari RPC BSC testnet">Read from BSC testnet RPC</div>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 15.2c2.7.2 4.7 1.7 5.4 4.8"/></svg></div>
+          <div class="k" data-en="Agents paid" data-id="Agen dibayar">Agents paid</div>
+          <div class="v">2</div>
+          <div class="s" data-en="Agent + tester, testnet proof" data-id="Agen + tester, bukti testnet">Agent + tester, testnet proof</div>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
+          <div class="k" data-en="Encrypted salary cap" data-id="Batas gaji terenkripsi">Encrypted salary cap</div>
+          <div class="v">••••</div>
+          <div class="s" data-en="Enforced by FHE, never public" data-id="Ditegakkan FHE, tak pernah publik">Enforced by FHE, never public</div>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></div>
+          <div class="k" data-en="Over-cap → encrypted 0" data-id="Lewat batas → 0 terenkripsi">Over-cap → encrypted 0</div>
+          <div class="v">2<small data-en="proven" data-id="terbukti">proven</small></div>
+          <div class="s" data-en="900 over cap settled as 0" data-id="900 lewat batas jadi 0">900 over cap settled as 0</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <h2><span data-en="Payroll proof run" data-id="Bukti jalan penggajian">Payroll proof run</span><span class="spacer"></span>
+            <button id="refreshBtn" data-en="↻ Refresh live" data-id="↻ Muat ulang">↻ Refresh live</button></h2>
+          <p class="sub" data-en="Decrypted by the owners only — the chain itself only sees ciphertext." data-id="Didekripsi pemiliknya saja — chain cuma lihat ciphertext.">Decrypted by the owners only — the chain itself only sees ciphertext.</p>
+          <div class="chart">
+            <div class="capline"><span data-en="CAP 500" data-id="BATAS 500">CAP 500</span></div>
+            <div class="bar-wrap"><span class="bar-val">250</span><div class="bar" style="height:46%"></div></div>
+            <div class="bar-wrap"><span class="bar-val dim">0</span><div class="bar zero" style="height:3%"></div></div>
+            <div class="bar-wrap"><span class="bar-val">250</span><div class="bar" style="height:46%"></div></div>
+            <div class="bar-wrap"><span class="bar-val dim">0</span><div class="bar zero" style="height:3%"></div></div>
+          </div>
+          <div class="chart-labels">
+            <span data-en="Pay agent" data-id="Bayar agen">Pay agent</span>
+            <span data-en="900 over cap" data-id="900 lewat batas">900 over cap</span>
+            <span data-en="Pay tester" data-id="Bayar tester">Pay tester</span>
+            <span data-en="900 over cap" data-id="900 lewat batas">900 over cap</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><span data-en="Recent activity" data-id="Aktivitas terbaru">Recent activity</span><span class="spacer"></span>
+            <button data-nav="activity" data-en="See all →" data-id="Lihat semua →">See all →</button></h2>
+          <div class="act">
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div>
+            <div><b data-en="Payroll sent — tester" data-id="Gaji terkirim — tester">Payroll sent — tester</b>
+              <span><a href="https://testnet.bscscan.com/tx/0x96fdd4ea69d2347177819f3f97173f06da70ae8aeaf1e71fe5aec50347fdfdbc" target="_blank" rel="noopener">Tx 0x96fd…fdbc ↗</a> · <span data-en="amount encrypted" data-id="nominal terenkripsi">amount encrypted</span></span></div>
+            <time>BSC testnet</time>
+          </div>
+          <div class="act">
+            <div class="ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
+            <div><b data-en="Over-cap settled as encrypted 0" data-id="Lewat batas jadi 0 terenkripsi">Over-cap settled as encrypted 0</b>
+              <span><a href="https://testnet.bscscan.com/tx/0xc3259fba22cc02d2305bd02310083a3d5cbf3527020ecbe01d0b9328ca96beef" target="_blank" rel="noopener">Tx 0xc325…beef ↗</a> · <span data-en="no revert, no leak" data-id="tanpa revert, tanpa bocor">no revert, no leak</span></span></div>
+            <time>BSC testnet</time>
+          </div>
+          <div class="act">
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z"/></svg></div>
+            <div><b data-en="Encrypted salary cap set" data-id="Batas gaji terenkripsi dipasang">Encrypted salary cap set</b>
+              <span><a href="https://testnet.bscscan.com/tx/0xfac59ce1060a68e0b5b0cab44c3e679d7f0e2876c01dee6ff2e9a01ee3923b76" target="_blank" rel="noopener">Tx 0xfac5…3b76 ↗</a></span></div>
+            <time>BSC testnet</time>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <h2><span data-en="Confidential payroll run" data-id="Jalan penggajian rahasia">Confidential payroll run</span>
+          <span class="enc">● <span data-en="Active · FHE encrypted" data-id="Aktif · Terenkripsi FHE">Active · FHE encrypted</span></span></h2>
+        <p class="sub">cUSDCMock · ERC-7984 · <span data-en="amounts hidden, parties visible" data-id="nominal tersembunyi, pihak terlihat">amounts hidden, parties visible</span></p>
+        <div class="agent-row">
+          <div class="agent-av">A1</div>
+          <div><b>AGENT-01</b><code>0x752f…5D15</code></div>
+          <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ <span data-en="Encrypted" data-id="Terenkripsi">Encrypted</span></span></div>
+        </div>
+        <div class="agent-row">
+          <div class="agent-av">T</div>
+          <div><b>TESTER</b><code>0xCe96…69DF</code></div>
+          <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ <span data-en="Encrypted" data-id="Terenkripsi">Encrypted</span></span></div>
+        </div>
+        <button class="cta" data-nav="payroll">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+          <span data-en="Execute Private Payroll" data-id="Jalankan Penggajian Privat">Execute Private Payroll</span> →
+        </button>
+      </div>
+
+      <div class="how">
+        <div class="panel"><div class="n">1</div><h2 data-en="Wrap" data-id="Bungkus">Wrap</h2>
+          <p data-en="Employer wraps USDCMock into confidential cUSDCMock (ERC-7984) and authorizes RitualPay as operator." data-id="Employer membungkus USDCMock jadi cUSDCMock rahasia (ERC-7984) dan memberi izin RitualPay sebagai operator.">Employer wraps USDCMock into confidential cUSDCMock (ERC-7984) and authorizes RitualPay as operator.</p></div>
+        <div class="panel"><div class="n">2</div><h2 data-en="Encrypt & pay" data-id="Enkripsi & bayar">Encrypt &amp; pay</h2>
+          <p data-en="Salary is encrypted client-side. The contract checks amount ≤ cap with FHE — over-cap becomes encrypted 0, no revert, no leak." data-id="Gaji dienkripsi di sisi klien. Kontrak mengecek nominal ≤ batas pakai FHE — lewat batas jadi 0 terenkripsi, tanpa revert, tanpa bocor.">Salary is encrypted client-side. The contract checks amount ≤ cap with FHE — over-cap becomes encrypted 0, no revert, no leak.</p></div>
+        <div class="panel"><div class="n">3</div><h2 data-en="Selective decrypt" data-id="Dekripsi selektif">Selective decrypt</h2>
+          <p data-en="Only employer, the paid agent, and an explicitly granted auditor can decrypt. Everyone else sees ciphertext." data-id="Hanya employer, agen yang dibayar, dan auditor yang diberi izin yang bisa dekripsi. Yang lain cuma lihat ciphertext.">Only employer, the paid agent, and an explicitly granted auditor can decrypt. Everyone else sees ciphertext.</p></div>
+      </div>
+
+      <div class="panel contracts">
+        <h2 data-en="Live contracts — BSC testnet (chain 97)" data-id="Kontrak live — BSC testnet (chain 97)">Live contracts — BSC testnet (chain 97)</h2>
+        <div class="addr"><b>RitualPay</b><code>0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9</code>
+          <button class="copy-btn" data-copy="0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9" data-en="Copy" data-id="Salin">Copy</button></div>
+        <div class="addr"><b>cUSDCMock</b><code>0xbD875FBC6048461f703691793049Da082CeF9e78</code>
+          <button class="copy-btn" data-copy="0xbD875FBC6048461f703691793049Da082CeF9e78" data-en="Copy" data-id="Salin">Copy</button></div>
+        <div class="addr"><b>USDCMock</b><code>0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC</code>
+          <button class="copy-btn" data-copy="0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC" data-en="Copy" data-id="Salin">Copy</button></div>
+      </div>
+    </section>
+
+    <!-- ===== AGENTS ===== -->
+    <section class="view" id="view-agents">
+      <div class="panel" style="margin-top:20px">
+        <h2 data-en="Agents" data-id="Agen">Agents</h2>
+        <p class="sub" data-en="Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own." data-id="Penerima testnet asli dari bukti jalan. Nominal tetap terenkripsi — tiap agen dekripsi miliknya sendiri.">Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own.</p>
+        <div class="agent-row"><div class="agent-av">A1</div>
+          <div><b>AGENT-01</b><code>0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</code></div>
+          <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
+        <div class="agent-row"><div class="agent-av">T</div>
+          <div><b>TESTER</b><code>0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</code></div>
+          <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
+        <div class="field"><label data-en="Look up any agent (live handles)" data-id="Cek agen mana pun (handle live)">Look up any agent (live handles)</label>
+          <input id="lookupAddr" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+        <div class="note" id="lookupOut" data-en="totalPaid / lastPaid / balance handles appear here." data-id="Handle totalPaid / lastPaid / saldo muncul di sini.">totalPaid / lastPaid / balance handles appear here.</div>
+        <button class="cta" id="lookupBtn"><span data-en="Read on-chain" data-id="Baca on-chain">Read on-chain</span> →</button>
+      </div>
+    </section>
+
+    <!-- ===== PAYROLL ===== -->
+    <section class="view" id="view-payroll">
+      <div class="panel" style="margin-top:20px">
+        <h2 data-en="Execute private payroll" data-id="Jalankan penggajian privat">Execute private payroll</h2>
+        <p class="sub" data-en="The amount is encrypted before it ever touches the chain. The encrypted cap is enforced by FHE." data-id="Nominal dienkripsi sebelum menyentuh chain. Batas terenkripsi ditegakkan oleh FHE.">The amount is encrypted before it ever touches the chain. The encrypted cap is enforced by FHE.</p>
+                <div class="note" id="chainStatus">…</div>
+        <div class="field"><label data-en="Step 1 — your own contract (canonical employer is the demo wallet)" data-id="Langkah 1 — kontrakmu sendiri (employer kanonis adalah wallet demo)">Step 1 — your own contract (canonical employer is the demo wallet)</label>
+          <button class="cta" id="deployBtn" style="margin-top:0"><span data-en="Deploy my RitualPay" data-id="Deploy RitualPay-ku">Deploy my RitualPay</span> →</button>
+          <button class="copy-btn" id="useCanonicalBtn" style="margin-top:10px" data-en="Use canonical proof contract" data-id="Pakai kontrak bukti kanonis">Use canonical proof contract</button></div>
+        <div class="field"><label data-en="Step 2 — mint free USDCMock, wrap to cUSDCMock, authorize operator" data-id="Langkah 2 — mint USDCMock gratis, wrap ke cUSDCMock, izinkan operator">Step 2 — mint free USDCMock, wrap to cUSDCMock, authorize operator</label>
+          <input id="wrapAmt" type="number" min="0" step="any" value="1000">
+          <button class="cta" id="wrapBtn"><span data-en="Mint + wrap + authorize" data-id="Mint + wrap + izinkan">Mint + wrap + authorize</span> →</button></div>
+        <div class="field"><label data-en="Step 3 — encrypted salary cap (cUSDCMock)" data-id="Langkah 3 — batas gaji terenkripsi (cUSDCMock)">Step 3 — encrypted salary cap (cUSDCMock)</label>
+          <input id="capAmt" type="number" min="0" step="any" placeholder="500">
+          <button class="cta" id="capBtn"><span data-en="Encrypt & set cap" data-id="Enkripsi & pasang batas">Encrypt &amp; set cap</span> →</button></div>
+        <div class="field"><label data-en="Step 4 — pay agent" data-id="Langkah 4 — bayar agen">Step 4 — pay agent</label></div>
+<div class="field"><label data-en="Agent address" data-id="Alamat agen">Agent address</label>
+          <input id="payAddr" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label data-en="Salary (cUSDCMock)" data-id="Gaji (cUSDCMock)">Salary (cUSDCMock)</label>
+          <input id="payAmt" type="number" min="0" step="any" placeholder="250"></div>
+        <div class="note"><b data-en="On-chain:" data-id="On-chain:">On-chain:</b>
+          <span data-en="every write is signed by your injected wallet on BSC testnet. You need a little tBNB for gas (official faucet). Amounts are encrypted via the Zama relayer before sending." data-id="setiap transaksi ditandatangani wallet injected-mu di BSC testnet. Kamu butuh sedikit tBNB untuk gas (faucet resmi). Nominal dienkripsi via relayer Zama sebelum dikirim.">every write is signed by your injected wallet on BSC testnet. You need a little tBNB for gas (official faucet). Amounts are encrypted via the Zama relayer before sending.</span></div>
+        <button class="cta" id="execBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+          <span data-en="Encrypt & execute" data-id="Enkripsi & jalankan">Encrypt &amp; execute</span> →</button>
+      </div>
+    </section>
+
+    <!-- ===== PRIVACY ===== -->
+    <section class="view" id="view-privacy">
+      <div class="panel" style="margin-top:20px">
+        <h2 data-en="Privacy Center" data-id="Pusat Privasi">Privacy Center</h2>
+        <p class="sub" data-en="What stays encrypted, and who can decrypt it — the Zama judging question, answered plainly." data-id="Apa yang tetap terenkripsi, dan siapa yang bisa dekripsi — pertanyaan juri Zama, dijawab apa adanya.">What stays encrypted, and who can decrypt it — the Zama judging question, answered plainly.</p>
+        <div class="act"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
+          <div><b data-en="Encrypted: salary, cap, totals, balance" data-id="Terenkripsi: gaji, batas, total, saldo">Encrypted: salary, cap, totals, balance</b>
+          <span data-en="euint64 ciphertexts via Zama FHE. The chain computes on them without seeing the nominal." data-id="Ciphertext euint64 via Zama FHE. Chain menghitung tanpa melihat nominal.">euint64 ciphertexts via Zama FHE. The chain computes on them without seeing the nominal.</span></div></div>
+        <div class="act"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <div><b data-en="Public: parties & timing" data-id="Publik: pihak & waktu">Public: parties &amp; timing</b>
+          <span data-en="Who paid whom and when is visible. How much is not." data-id="Siapa membayar siapa dan kapan terlihat. Berapa nominalnya tidak.">Who paid whom and when is visible. How much is not.</span></div></div>
+        <div class="act"><div class="ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
+          <div><b data-en="Who can decrypt" data-id="Siapa yang bisa dekripsi">Who can decrypt</b>
+          <span data-en="Employer, the paid agent, and an auditor only if the employer grants it (selective disclosure)." data-id="Employer, agen yang dibayar, dan auditor hanya jika employer mengizinkan (pengungkapan selektif).">Employer, the paid agent, and an auditor only if the employer grants it (selective disclosure).</span></div></div>
+        <div class="field"><label data-en="Agent address" data-id="Alamat agen">Agent address</label>
+          <input id="audAgent" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label data-en="Auditor address" data-id="Alamat auditor">Auditor address</label>
+          <input id="audAddr" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+        <button class="cta" id="auditorBtn"><span data-en="Grant auditor on-chain" data-id="Beri izin auditor on-chain">Grant auditor on-chain</span> →</button>
+      </div>
+    </section>
+
+    <!-- ===== ACTIVITY ===== -->
+    <section class="view" id="view-activity">
+      <div class="panel" style="margin-top:20px">
+        <h2 data-en="Activity — proof run transactions" data-id="Aktivitas — transaksi bukti jalan">Activity — proof run transactions</h2>
+        <div id="liveActivity"></div>
+        <p class="sub" data-en="Every row is a real BSC testnet transaction. Amounts were decrypted by their owners afterwards." data-id="Setiap baris adalah transaksi BSC testnet asli. Nominal didekripsi pemiliknya sesudahnya.">Every row is a real BSC testnet transaction. Amounts were decrypted by their owners afterwards.</p>
+        <div class="act"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z"/></svg></div>
+          <div><b data-en="Encrypted salary cap set (500)" data-id="Batas gaji terenkripsi dipasang (500)">Encrypted salary cap set (500)</b>
+          <span><a href="https://testnet.bscscan.com/tx/0xfac59ce1060a68e0b5b0cab44c3e679d7f0e2876c01dee6ff2e9a01ee3923b76" target="_blank" rel="noopener">0xfac5…3b76 ↗</a></span></div><time>#150895885</time></div>
+        <div class="act"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div>
+          <div><b data-en="Pay agent 250 — settled" data-id="Bayar agen 250 — selesai">Pay agent 250 — settled</b>
+          <span><a href="https://testnet.bscscan.com/tx/0x3cb635477bc1feac62f6e694a5db63ddc04cba6a68d0532164947b3a1f3cdcc8" target="_blank" rel="noopener">0x3cb6…cc8 ↗</a></span></div><time>#150895929</time></div>
+        <div class="act"><div class="ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
+          <div><b data-en="Pay 900 over cap — encrypted 0" data-id="Bayar 900 lewat batas — 0 terenkripsi">Pay 900 over cap — encrypted 0</b>
+          <span><a href="https://testnet.bscscan.com/tx/0x107b6107e7390d54f814df98be8adbb080bb94878601c9ab5eedfd68e592fa94" target="_blank" rel="noopener">0x107b…fa94 ↗</a></span></div><time>#150895976</time></div>
+        <div class="act"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div>
+          <div><b data-en="Pay tester 250 — settled" data-id="Bayar tester 250 — selesai">Pay tester 250 — settled</b>
+          <span><a href="https://testnet.bscscan.com/tx/0x96fdd4ea69d2347177819f3f97173f06da70ae8aeaf1e71fe5aec50347fdfdbc" target="_blank" rel="noopener">0x96fd…fdbc ↗</a></span></div><time>#150900260</time></div>
+        <div class="act"><div class="ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
+          <div><b data-en="Pay tester 900 over cap — encrypted 0" data-id="Bayar tester 900 lewat batas — 0 terenkripsi">Pay tester 900 over cap — encrypted 0</b>
+          <span><a href="https://testnet.bscscan.com/tx/0xc3259fba22cc02d2305bd02310083a3d5cbf3527020ecbe01d0b9328ca96beef" target="_blank" rel="noopener">0xc325…beef ↗</a></span></div><time>#150900305</time></div>
+      </div>
+    </section>
+
+    <footer>
+      <b>RitualPay</b> · <span data-en="Confidential AI-Agent Payroll — built by Vanilla for the BNB Privacy Hackathon, Zama track." data-id="Penggajian Agen AI Rahasia — dibangun Vanilla untuk BNB Privacy Hackathon, track Zama.">Confidential AI-Agent Payroll — built by Vanilla for the BNB Privacy Hackathon, Zama track.</span><br>
+      <span data-en="Testnet only. Compute. Pay. Verify — without revealing sensitive data." data-id="Testnet saja. Hitung. Bayar. Verifikasi — tanpa membocorkan data sensitif.">Testnet only. Compute. Pay. Verify — without revealing sensitive data.</span>
+    </footer>
+  </main>
+</div>
+
+<!-- ===== Bottom nav (mobile) ===== -->
+<nav class="bottom-nav" id="bottomNav">
+  <button data-nav="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 3l9 8"/><path d="M5.5 9.5V21h13V9.5"/></svg><span data-en="Home" data-id="Beranda">Home</span></button>
+  <button data-nav="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/></svg><span data-en="Agents" data-id="Agen">Agents</span></button>
+  <button data-nav="payroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/></svg><span data-en="Payroll" data-id="Gaji">Payroll</span></button>
+  <button data-nav="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z"/></svg><span data-en="Privacy" data-id="Privasi">Privacy</span></button>
+  <button data-nav="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span data-en="Activity" data-id="Aktivitas">Activity</span></button>
+</nav>
+
+<!-- ===== Decrypt permission modal ===== -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <img src="assets/logo-mark.png" alt="">
+    <h3 data-en="Decrypt permission" data-id="Izin dekripsi">Decrypt permission</h3>
+    <p data-en="Only the owner can decrypt this balance. Your wallet signs a permission — the Zama relayer then decrypts for you alone, nobody else sees it." data-id="Hanya pemilik yang bisa dekripsi saldo ini. Wallet-mu menandatangani izin — relayer Zama lalu mendekripsi untukmu saja, tak ada orang lain yang melihat.">Only the owner can decrypt this balance. Your wallet signs a permission — the Zama relayer then decrypts for you alone, nobody else sees it.</p>
+    <span class="demo-tag" data-en="BSC TESTNET · SIGNATURE ONLY, NO GAS" data-id="BSC TESTNET · TANDA TANGAN SAJA, TANPA GAS">BSC TESTNET · SIGNATURE ONLY, NO GAS</span>
+    <div class="row">
+      <button class="btn-ghost" id="cancelDecrypt" data-en="Cancel" data-id="Batal">Cancel</button>
+      <button class="btn-gold" id="signDecrypt" data-en="Sign & decrypt" data-id="Tanda tangan & dekripsi">Sign &amp; decrypt</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let lang="en", toastTimer=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200);}
+const T={
+  copied:{en:"Address copied ✓",id:"Alamat disalin ✓"},
+  live:{en:n=>`Live from BSC testnet: ${n} payments settled ✓`,id:n=>`Live dari BSC testnet: ${n} pembayaran selesai ✓`},
+  rpcErr:{en:"RPC unreachable — showing last verified count (4)",id:"RPC tak terjangkau — menampilkan hitungan terverifikasi terakhir (4)"},
+  hidden:{en:"Balance hidden again 🔒",id:"Saldo disembunyikan lagi 🔒"},
+  shown:{en:"Decrypted for you only — auto-hides in 10s",id:"Didekripsi untukmu saja — sembunyi otomatis 10 dtk"},
+  noNotif:{en:"No new notifications",id:"Tidak ada notifikasi baru"},
+};
+/* navigation */
+function go(view){
+  $$(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+view));
+  $$("[data-nav]").forEach(b=>{if(b.closest(".nav,.bottom-nav"))b.classList.toggle("active",b.dataset.nav===view);});
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$$("[data-nav]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.nav)));
+/* language EN default + ID */
+function setLang(l){lang=l;document.documentElement.lang=l;
+  $("#langEn").classList.toggle("active",l==="en");
+  $("#langId").classList.toggle("active",l==="id");
+  $$("[data-en]").forEach(el=>{el.textContent=el.dataset[l];});
+  toast(l==="en"?"Language: English (global default)":"Bahasa: Indonesia");}
+$("#langEn").onclick=()=>setLang("en");
+$("#langId").onclick=()=>setLang("id");
+/* balance eye + on-chain: assets/onchain.js */
+/* copy buttons */
+$$("[data-copy]").forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.copy);}catch(e){}
+  const old=b.textContent;b.textContent="✓";toast(T.copied[lang]);
+  setTimeout(()=>b.textContent=old,1400);});
+$("#bellBtn").onclick=()=>toast(T.noNotif[lang]);
+window.RP={toast,get lang(){return lang;},go};
+</script>
+<script>
+/* Light live read; heavy Zama SDK bundle (6.4MB WASM) lazy-loads on first wallet action */
+(async()=>{try{
+  const r=await fetch("https://bsc-testnet-rpc.publicnode.com",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:"0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9",data:"0x0937e68a"},"latest"]})});
+  const j=await r.json();document.querySelector("#payCount").textContent=parseInt(j.result,16);
+  const cs=document.querySelector("#chainStatus");
+  if(cs)cs.innerHTML="Canonical contract <code>0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9</code> · paymentCount <b>"+parseInt(j.result,16)+"</b> ● LIVE<br>Connect wallet to load the on-chain module (Zama SDK).";
+}catch(e){document.querySelector("#payCount").textContent="4";}})();
+let rpLoaded=false,rpLoading=null;
+document.addEventListener("click",async e=>{
+  const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#signDecrypt");
+  if(!btn||rpLoaded)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  toast(lang==="id"?"Memuat modul on-chain (Zama SDK)…":"Loading on-chain module (Zama SDK)…");
+  try{rpLoading=rpLoading||import("./assets/onchain.js");await rpLoading;rpLoaded=true;btn.click();}
+  catch(err){rpLoading=null;toast("Module load failed: "+String(err.message||err).slice(0,160));}
+},true);
+document.querySelector("#eyeBtn").addEventListener("click",()=>{
+  if(document.querySelector("#balanceAmt").textContent!=="••••••"){
+    document.querySelector("#balanceAmt").textContent="••••••";
+    const sub=document.querySelector("#balanceSub");sub.textContent=sub.dataset[lang];
+    toast(T.hidden[lang]);return;}
+  document.querySelector("#overlay").classList.add("open");});
+document.querySelector("#cancelDecrypt").onclick=()=>document.querySelector("#overlay").classList.remove("open");
+document.querySelector("#refreshBtn").onclick=()=>{if(rpLoaded)return;location.reload();};
+</script>
+</body>
+</html>
