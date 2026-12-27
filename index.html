@@ -160,6 +160,9 @@ main{padding:22px 30px 40px;min-width:0}
 .agent-row b{display:block;font-size:14.5px}
 .agent-row code{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .addr-short{display:none}
+.copy-icon{flex:none;width:32px;height:32px;border:1px solid var(--line2);border-radius:10px;display:grid;place-items:center;color:var(--yellow);background:#141410}
+.copy-icon:hover{background:#1e1e18}.copy-icon:active{transform:scale(.92)}
+.copy-icon svg{width:15px;height:15px}
 @media(max-width:900px){.addr-full{display:none}.addr-short{display:inline}}
 .agent-amt{margin-left:auto;text-align:right;flex:none}
 .agent-amt .dots{font-size:17px;letter-spacing:3px;font-weight:800}
@@ -401,12 +404,12 @@ footer b{color:var(--yellow)}
         <p class="sub">cUSDCMock · ERC-7984 · <span data-en="amounts hidden, parties visible" data-id="nominal tersembunyi, pihak terlihat">amounts hidden, parties visible</span></p>
         <div class="agent-row">
           <div class="agent-av">A1</div>
-          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15"><span class="addr-full">0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</span><span class="addr-short">0x752f…5D15</span></code></div>
+          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15"><span class="addr-full">0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</span><span class="addr-short">0x752f…5D15</span></code></div><button class="copy-icon" data-copy="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15" aria-label="Copy address" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ <span data-en="Encrypted" data-id="Terenkripsi">Encrypted</span></span></div>
         </div>
         <div class="agent-row">
           <div class="agent-av">T</div>
-          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"><span class="addr-full">0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</span><span class="addr-short">0xCe96…69DF</span></code></div>
+          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"><span class="addr-full">0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</span><span class="addr-short">0xCe96…69DF</span></code></div><button class="copy-icon" data-copy="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF" aria-label="Copy address" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ <span data-en="Encrypted" data-id="Terenkripsi">Encrypted</span></span></div>
         </div>
         <button class="cta" data-nav="payroll">
@@ -441,10 +444,10 @@ footer b{color:var(--yellow)}
         <h2 data-en="Agents" data-id="Agen">Agents</h2>
         <p class="sub" data-en="Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own." data-id="Penerima testnet asli dari bukti jalan. Nominal tetap terenkripsi — tiap agen dekripsi miliknya sendiri.">Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own.</p>
         <div class="agent-row"><div class="agent-av">A1</div>
-          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15"><span class="addr-full">0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</span><span class="addr-short">0x752f…5D15</span></code></div>
+          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15"><span class="addr-full">0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</span><span class="addr-short">0x752f…5D15</span></code></div><button class="copy-icon" data-copy="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15" aria-label="Copy address" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
         <div class="agent-row"><div class="agent-av">T</div>
-          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"><span class="addr-full">0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</span><span class="addr-short">0xCe96…69DF</span></code></div>
+          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"><span class="addr-full">0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</span><span class="addr-short">0xCe96…69DF</span></code></div><button class="copy-icon" data-copy="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF" aria-label="Copy address" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
         <div class="field"><label data-en="Look up an agent (live handles)" data-id="Cek agen (handle live)">Look up an agent (live handles)</label>
           <select id="lookupSelect" aria-label="Agent">
@@ -597,8 +600,8 @@ $("#langId").onclick=()=>setLang("id");
 /* copy buttons */
 $$("[data-copy]").forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.copy);}catch(e){}
-  const old=b.textContent;b.textContent="✓";toast(T.copied[lang]);
-  setTimeout(()=>b.textContent=old,1400);});
+  const old=b.innerHTML;b.innerHTML="✓";toast(T.copied[lang]);
+  setTimeout(()=>b.innerHTML=old,1400);});
 $("#bellBtn").onclick=()=>toast(T.noNotif[lang]);
 window.RP={toast,get lang(){return lang;},go};
 </script>
