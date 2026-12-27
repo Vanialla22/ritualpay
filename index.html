@@ -159,6 +159,8 @@ main{padding:22px 30px 40px;min-width:0}
   background:radial-gradient(circle at 32% 28%,#3a3a24,#171713);border:1px solid var(--line2);color:var(--yellow)}
 .agent-row b{display:block;font-size:14.5px}
 .agent-row code{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addr-short{display:none}
+@media(max-width:900px){.addr-full{display:none}.addr-short{display:inline}}
 .agent-amt{margin-left:auto;text-align:right;flex:none}
 .agent-amt .dots{font-size:17px;letter-spacing:3px;font-weight:800}
 .enc{display:inline-flex;align-items:center;gap:5px;color:var(--green);font-size:11.5px;font-weight:800;
@@ -399,12 +401,12 @@ footer b{color:var(--yellow)}
         <p class="sub">cUSDCMock · ERC-7984 · <span data-en="amounts hidden, parties visible" data-id="nominal tersembunyi, pihak terlihat">amounts hidden, parties visible</span></p>
         <div class="agent-row">
           <div class="agent-av">A1</div>
-          <div><b>AGENT-01</b><code>0x752f…5D15</code></div>
+          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15"><span class="addr-full">0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</span><span class="addr-short">0x752f…5D15</span></code></div>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ <span data-en="Encrypted" data-id="Terenkripsi">Encrypted</span></span></div>
         </div>
         <div class="agent-row">
           <div class="agent-av">T</div>
-          <div><b>TESTER</b><code>0xCe96…69DF</code></div>
+          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"><span class="addr-full">0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</span><span class="addr-short">0xCe96…69DF</span></code></div>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ <span data-en="Encrypted" data-id="Terenkripsi">Encrypted</span></span></div>
         </div>
         <button class="cta" data-nav="payroll">
@@ -439,10 +441,10 @@ footer b{color:var(--yellow)}
         <h2 data-en="Agents" data-id="Agen">Agents</h2>
         <p class="sub" data-en="Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own." data-id="Penerima testnet asli dari bukti jalan. Nominal tetap terenkripsi — tiap agen dekripsi miliknya sendiri.">Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own.</p>
         <div class="agent-row"><div class="agent-av">A1</div>
-          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15">0x752f…5D15</code></div>
+          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15"><span class="addr-full">0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</span><span class="addr-short">0x752f…5D15</span></code></div>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
         <div class="agent-row"><div class="agent-av">T</div>
-          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF">0xCe96…69DF</code></div>
+          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"><span class="addr-full">0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</span><span class="addr-short">0xCe96…69DF</span></code></div>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
         <div class="field"><label data-en="Look up an agent (live handles)" data-id="Cek agen (handle live)">Look up an agent (live handles)</label>
           <select id="lookupSelect" aria-label="Agent">
