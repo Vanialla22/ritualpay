@@ -152,13 +152,14 @@ main{padding:22px 30px 40px;min-width:0}
 .act time{margin-left:auto;color:var(--muted2);font-size:12px;white-space:nowrap}
 .act a{color:var(--yellow);text-decoration:none;font-weight:700}
 .act a:hover{text-decoration:underline}
-.agent-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.agent-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line);min-width:0}
+.agent-row>div:nth-child(2){min-width:0;flex:1}
 .agent-row:last-of-type{border-bottom:0}
 .agent-av{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;
   background:radial-gradient(circle at 32% 28%,#3a3a24,#171713);border:1px solid var(--line2);color:var(--yellow)}
 .agent-row b{display:block;font-size:14.5px}
-.agent-row code{color:var(--muted);font-size:12px}
-.agent-amt{margin-left:auto;text-align:right}
+.agent-row code{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-amt{margin-left:auto;text-align:right;flex:none}
 .agent-amt .dots{font-size:17px;letter-spacing:3px;font-weight:800}
 .enc{display:inline-flex;align-items:center;gap:5px;color:var(--green);font-size:11.5px;font-weight:800;
   border:1px solid rgba(55,214,122,.4);padding:4px 9px;border-radius:999px;margin-left:10px;vertical-align:2px}
@@ -183,9 +184,10 @@ footer b{color:var(--yellow)}
 /* forms */
 .field{margin-top:16px}
 .field label{display:block;font-size:13px;font-weight:750;color:var(--muted);margin-bottom:8px}
-.field input{width:100%;background:#0c0c0a;border:1px solid var(--line2);border-radius:14px;color:var(--text);
+.field input,.field select{width:100%;max-width:100%;box-sizing:border-box;background:#0c0c0a;border:1px solid var(--line2);border-radius:14px;color:var(--text);
   padding:15px 16px;font:inherit;font-size:15px}
-.field input:focus{outline:2px solid var(--yellow);border-color:transparent}
+.field input:focus,.field select:focus{outline:2px solid var(--yellow);border-color:transparent}
+.note code{word-break:break-all}
 .note{border:1px dashed var(--line2);border-radius:14px;padding:14px 16px;color:var(--muted);
   font-size:13px;line-height:1.6;margin-top:16px}
 .note b{color:var(--yellow)}
@@ -437,12 +439,18 @@ footer b{color:var(--yellow)}
         <h2 data-en="Agents" data-id="Agen">Agents</h2>
         <p class="sub" data-en="Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own." data-id="Penerima testnet asli dari bukti jalan. Nominal tetap terenkripsi — tiap agen dekripsi miliknya sendiri.">Real testnet recipients from the proof run. Amounts stay encrypted — each agent decrypts only their own.</p>
         <div class="agent-row"><div class="agent-av">A1</div>
-          <div><b>AGENT-01</b><code>0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15</code></div>
+          <div><b>AGENT-01</b><code title="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15">0x752f…5D15</code></div>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
         <div class="agent-row"><div class="agent-av">T</div>
-          <div><b>TESTER</b><code>0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF</code></div>
+          <div><b>TESTER</b><code title="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF">0xCe96…69DF</code></div>
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
-        <div class="field"><label data-en="Look up any agent (live handles)" data-id="Cek agen mana pun (handle live)">Look up any agent (live handles)</label>
+        <div class="field"><label data-en="Look up an agent (live handles)" data-id="Cek agen (handle live)">Look up an agent (live handles)</label>
+          <select id="lookupSelect" aria-label="Agent">
+            <option value="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15">AGENT-01 · 0x752f…5D15</option>
+            <option value="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF" selected>TESTER · 0xCe96…69DF</option>
+            <option value="custom" data-en="Custom address…" data-id="Alamat custom…">Custom address…</option>
+          </select></div>
+        <div class="field" id="lookupCustom" hidden><label data-en="Custom agent address" data-id="Alamat agen custom">Custom agent address</label>
           <input id="lookupAddr" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
         <div class="note" id="lookupOut" data-en="totalPaid / lastPaid / balance handles appear here." data-id="Handle totalPaid / lastPaid / saldo muncul di sini.">totalPaid / lastPaid / balance handles appear here.</div>
         <button class="cta" id="lookupBtn"><span data-en="Read on-chain" data-id="Baca on-chain">Read on-chain</span> →</button>
@@ -617,6 +625,14 @@ document.querySelector("#eyeBtn").addEventListener("click",()=>{
     toast(T.hidden[lang]);return;}
   document.querySelector("#overlay").classList.add("open");});
 document.querySelector("#cancelDecrypt").onclick=()=>document.querySelector("#overlay").classList.remove("open");
+const lookupSelect=document.querySelector("#lookupSelect"),lookupAddr=document.querySelector("#lookupAddr"),lookupCustom=document.querySelector("#lookupCustom");
+function syncLookup(){const custom=lookupSelect.value==="custom";lookupCustom.hidden=!custom;
+  if(!custom)lookupAddr.value=lookupSelect.value;
+  else if([...lookupSelect.options].some(o=>o.value===lookupAddr.value))lookupAddr.value="";}
+lookupSelect.addEventListener("change",()=>{syncLookup();
+  toast(lookupSelect.value==="custom"?(lang==="id"?"Isi alamat custom":"Enter a custom address"):"✓ "+lookupSelect.options[lookupSelect.selectedIndex].text);
+  if(lookupSelect.value==="custom")lookupAddr.focus();});
+syncLookup();
 document.querySelector("#refreshBtn").onclick=()=>{if(rpLoaded)return;location.reload();};
 </script>
 </body>
