@@ -1,0 +1,83 @@
+{
+  "chainId": 97,
+  "ritualPay": "0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9",
+  "employer": "0x788cb8b958850495D661cCd051088e53df34B2bA",
+  "cUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "USDCMock": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "registry": "0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43",
+  "verifiedOnChain": {
+    "ritualPayCodeBytes": 3502,
+    "employerMatches": true,
+    "isOperator": true,
+    "employerConfidentialBalanceHandle": "0xd76b437c2692ffe9528263562daf638d06f308acfdff00000000000000610500",
+    "usdcmockBalanceAfterWrap": "0",
+    "paymentCount": 0,
+    "tBNBremaining": "0.0998565187",
+    "employerNonce": 5
+  },
+  "agent": "0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15",
+  "payrollE2E": {
+    "txs": {
+      "setSalaryCap500": {
+        "hash": "0xfac59ce1060a68e0b5b0cab44c3e679d7f0e2876c01dee6ff2e9a01ee3923b76",
+        "gasUsed": "308698",
+        "block": 150895885,
+        "status": 1
+      },
+      "payAgent250": {
+        "hash": "0x3cb635477bc1feac62f6e694a5db63ddc04cba6a68d0532164947b3a1f3cdcc8",
+        "gasUsed": "784880",
+        "block": 150895929,
+        "status": 1
+      },
+      "payOverCap900": {
+        "hash": "0x107b6107e7390d54f814df98be8adbb080bb94878601c9ab5eedfd68e592fa94",
+        "gasUsed": "793410",
+        "block": 150895976,
+        "status": 1
+      }
+    },
+    "paymentCountAfter": "2",
+    "decrypted": {
+      "salaryCap_cUSDC": "500",
+      "totalPaid_cUSDC": "250",
+      "lastPaidAfterOverCap900_cUSDC": "0"
+    },
+    "handles": {
+      "totalPaid": "0xe52c709d6a22663c4f89dc4994fd494c6c6bfdbef0ff00000000000000610500",
+      "lastPaid": "0x6e41f8a8f601830bce437e2cc8a34c73f0056c20d9ff00000000000000610500",
+      "agentBalance": "0x28fc83a6e69ccdc55754457e51e4d40f79f767252eff00000000000000610500",
+      "employerBalance": "0x8b0b98d0973fefb11b4db0ddd126521717dd064c29ff00000000000000610500"
+    },
+    "tBNBremaining": "0.0996678199",
+    "employerNonceAfter": 8,
+    "verified": "27 Dec 2026 retry: encrypt via Zama relayer, setSalaryCap(500), pay(250), pay over-cap(900)->0, decrypt totalPaid=250000000 (6dp). Independent RPC re-check paymentCount=2, receipts status 1."
+  },
+  "testerDemo": {
+    "tester": "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF",
+    "txs": {
+      "payTester250": {
+        "hash": "0x96fdd4ea69d2347177819f3f97173f06da70ae8aeaf1e71fe5aec50347fdfdbc",
+        "gasUsed": "767804",
+        "block": 150900260,
+        "status": 1
+      },
+      "payTesterOverCap900": {
+        "hash": "0xc3259fba22cc02d2305bd02310083a3d5cbf3527020ecbe01d0b9328ca96beef",
+        "gasUsed": "793446",
+        "block": 150900305,
+        "status": 1
+      }
+    },
+    "paymentCountAfter": "4",
+    "decrypted_cUSDC": {
+      "employerViewTotalPaid": "250",
+      "testerViewTotalPaid": "250",
+      "testerLastPaidAfterOverCap900": "0",
+      "testerConfidentialBalance": "250"
+    },
+    "testerTBNB_atScriptEnd": "0.0",
+    "employerTBNBremaining": "0.0995116949",
+    "verified": "27 Dec 2026: pay tester 250 + over-cap 900->0; tester decrypts own totalPaid/balance via relayer (signing only, no gas). Independent RPC paymentCount=4 receipts status 1; tester tBNB later read 0.1."
+  }
+}

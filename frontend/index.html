@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RitualPay — Confidential AI-Agent Payroll</title>
+<style>body{font-family:system-ui;background:#0b0b12;color:#f5f0e6;margin:0;padding:2rem}main{max-width:760px;margin:auto}
+.card{background:#171724;border:1px solid #33334d;border-radius:16px;padding:1.5rem;margin:1rem 0}code{word-break:break-all;color:#ffd166}
+h1{color:#ffd166}button{background:#ffd166;border:0;padding:.8rem 1.2rem;border-radius:10px;font-weight:700;cursor:pointer}
+button:active{transform:scale(.98)}#status{margin-top:1rem;white-space:pre-wrap}</style></head>
+<body><main>
+<h1>RitualPay ☕🔐</h1>
+<p>Confidential AI-agent payroll on BNB Smart Chain testnet — Zama FHE (ERC-7984).
+Salaries are ciphertexts: the chain sees parties and timing, never the nominal.
+An encrypted salary cap is enforced on-chain; over-cap payments become encrypted 0.</p>
+<div class="card"><h2>Live on BSC testnet (chain 97)</h2>
+<p>RitualPay: <code>0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9</code></p>
+<p>cUSDCMock (ERC-7984): <code>0xbD875FBC6048461f703691793049Da082CeF9e78</code></p>
+<p>USDCMock: <code>0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC</code></p>
+<button id="check">Check on-chain state</button><div id="status"></div></div>
+<div class="card"><h2>How it works</h2><ol>
+<li>Employer mints free USDCMock, wraps it into confidential cUSDCMock.</li>
+<li>Employer sets an encrypted salary cap and authorizes RitualPay as operator.</li>
+<li>Salary is encrypted client-side (Zama relayer, no API key on testnet).</li>
+<li>Contract checks amount ≤ cap with FHE and transfers confidentially.</li>
+<li>Only employer, agent, and a granted auditor can decrypt (selective disclosure).</li></ol></div>
+<p>Built by Vanilla for the BNB Privacy Hackathon — Zama track, Confidential Onchain Finance. Testnet only, zero modal.</p>
+</main>
+<script>
+const RPC="https://bsc-testnet-rpc.publicnode.com",R="0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9";
+document.getElementById("check").onclick=async e=>{
+  const s=document.getElementById("status");s.textContent="Checking…";e.target.disabled=true;
+  try{
+    const call=async(data)=>{const r=await fetch(RPC,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:R,data},"latest"]})});return (await r.json()).result};
+    const count=await call("0x0937e68a");
+    s.textContent="Payments settled confidentially so far: "+parseInt(count,16)+"\nContract: "+R;
+  }catch(err){s.textContent="RPC error: "+err.message}
+  e.target.disabled=false;
+};
+</script></body></html>

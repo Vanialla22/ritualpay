@@ -4,7 +4,7 @@
 Deadline submit: **15 Jan 2027 23:59 UTC = 16 Jan 2027 06:59 WIB** · Judging selesai 22 Jan 2027
 Hadiah track: 10.000 cUSDT, s.d. 5 pemenang (3.500 / 2.500 / 2.000 / 1.000 / 1.000)
 
-Identitas: GitHub **Vanialla22** · email navamulya@gmail.com · presenter video demo: **Nara**
+Identitas: GitHub **Vanialla22** · email navamulya@gmail.com · presenter video demo: **Vanilla**
 **Nol modal, testnet saja.** Tidak ada mainnet, tidak ada dana asli.
 
 ## Ide
@@ -55,7 +55,7 @@ Catatan jujur spike:
 2. **Minggu 2 (30 Des–5 Jan):** frontend demo (employer bayar, agent decrypt gaji sendiri,
    publik lihat ciphertext) pakai `@zama-fhe/sdk` preset `bscTestnet`, relayer `web()`.
 3. **Minggu 3 (6–13 Jan):** polish, selective-disclosure auditor view, README final,
-   video demo 3 menit presenter **Nara** (Bahasa Indonesia, subtitle Inggris), post X.
+   video demo 3 menit presenter **Vanilla** (Bahasa Indonesia, subtitle Inggris), post X.
 4. **Target submit internal 13 Jan**, deadline resmi 16 Jan 06:59 WIB.
 
 Submit wajib (Zama track): app berfungsi di BSC testnet, kode kontrak + frontend,
@@ -79,3 +79,11 @@ package.json              # dependensi rencana (belum di-install)
 - SDK config (relayer tanpa key di testnet): https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/configuration.md
 - Faucet tBNB: https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/
 - Daftar: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
+
+## Deployment BSC testnet (terverifikasi 27 Des 2026)
+
+- RitualPay: `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9` (chain 97)
+- cUSDCMock (ERC-7984): `0xbD875FBC6048461f703691793049Da082CeF9e78`
+- Bukti end-to-end: cap terenkripsi 500, bayar tester 250 masuk, bayar 900 lewat cap jadi 0,
+  decrypt totalPaid = 250, paymentCount = 4. Detail tx di `deployments-bsc-testnet.json`.
+- Frontend premium belum dibangun; `frontend/index.html` masih demo statis awal.

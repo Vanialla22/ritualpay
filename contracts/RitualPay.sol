@@ -1,39 +1,92 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-// SKETSA — belum compile/deploy. Pola mengikuti @fhevm/solidity (FHE)
-// + ERC-7984 cUSDCMock di BSC testnet (chain 97).
-// TODO build: import persis dari template zama-ai/fhevm-hardhat-template,
-// config chain 97 (ZamaEthereumConfig hanya mainnet/Sepolia/local —
-// cek config BSC testnet di docs Zama sebelum deploy).
+import {FHE, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
+import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
+import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984.sol";
 
-interface IConfidentialToken {
-    function confidentialTransfer(address to, bytes32 encryptedAmount, bytes calldata proof)
-        external returns (bytes32);
-}
-
-contract RitualPay {
-    // cUSDCMock BSC testnet (terverifikasi hidup 22 Des 2026, decimals 6)
-    IConfidentialToken public constant TOKEN =
-        IConfidentialToken(0xbD875FBC6048461f703691793049Da082CeF9e78);
+/// @title RitualPay — confidential AI-agent payroll (Zama FHE, ERC-7984)
+/// @notice Employer pays agents in cUSDCMock on BSC testnet. Salary amounts
+///         are euint64 ciphertexts: the chain sees parties + timing, never
+///         the nominal. An encrypted salary cap is enforced with FHE —
+///         over-cap payments become an encrypted 0 transfer instead of a
+///         revert that would leak information. Only the employer, the paid
+///         agent, and an explicitly granted auditor can decrypt amounts
+///         (selective disclosure via ACL + relayer user decryption).
+contract RitualPay is ZamaBscConfig {
+    /// @notice Official Zama cUSDCMock (ERC-7984) on BSC testnet, 6 decimals,
+    ///         underlying USDCMock 0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC.
+    IERC7984 public constant TOKEN =
+        IERC7984(0xbD875FBC6048461f703691793049Da082CeF9e78);
 
     address public employer;
-    // euint64 salaryCap;        // cap gaji terenkripsi per agent
-    // mapping(address => euint64) public totalPaid; // akumulasi terenkripsi
+    euint64 private _salaryCap;
+    mapping(address => euint64) private _totalPaid;
+    mapping(address => euint64) private _lastPaid;
+    uint256 public paymentCount;
 
-    event PayrollSent(address indexed agent); // nominal TIDAK di-event
+    event PayrollSent(address indexed agent, uint256 indexed paymentId);
+    event SalaryCapSet();
+    event AuditorGranted(address indexed agent, address indexed auditor);
 
-    constructor(address _employer) {
-        employer = _employer;
+    modifier onlyEmployer() {
+        require(msg.sender == employer, "only employer");
+        _;
     }
 
-    // Alur rencana:
-    // 1. employer encrypt nominal via @zama-fhe/sdk (preset bscTestnet, tanpa API key)
-    // 2. pay(agent, encAmount, proof):
-    //    amount = FHE.fromExternal(encAmount, proof)
-    //    ok     = FHE.le(amount, salaryCap)
-    //    paid   = FHE.select(ok, amount, FHE.asEuint64(0)) // gagal = 0, bukan revert
-    //    TOKEN.confidentialTransfer(agent, paid)  // via operator/allowance ERC-7984
-    //    FHE.allow(paid, employer); FHE.allow(paid, agent); // selective disclosure
-    // 3. agent decrypt gajinya sendiri via relayer (EIP-712); publik hanya lihat handle.
+    constructor() {
+        employer = msg.sender;
+    }
+
+    /// @notice Set the encrypted per-payment salary cap.
+    function setSalaryCap(externalEuint64 encCap, bytes calldata proof) external onlyEmployer {
+        _salaryCap = FHE.fromExternal(encCap, proof);
+        FHE.allowThis(_salaryCap);
+        FHE.allow(_salaryCap, employer);
+        emit SalaryCapSet();
+    }
+
+    /// @notice Pay `agent` an encrypted salary. Requires this contract to be
+    ///         an ERC-7984 operator of the employer on cUSDCMock.
+    /// @return transferred encrypted amount actually transferred (0 if over cap
+    ///         or employer balance insufficient — branchless, no leak).
+    function pay(address agent, externalEuint64 encAmount, bytes calldata proof)
+        external
+        onlyEmployer
+        returns (euint64 transferred)
+    {
+        require(agent != address(0), "zero agent");
+        euint64 amount = FHE.fromExternal(encAmount, proof);
+        euint64 capped = FHE.select(
+            FHE.le(amount, _salaryCap), amount, FHE.asEuint64(0)
+        );
+        FHE.allowTransient(capped, address(TOKEN));
+        transferred = TOKEN.confidentialTransferFrom(employer, agent, capped);
+
+        _lastPaid[agent] = transferred;
+        _totalPaid[agent] = FHE.isInitialized(_totalPaid[agent])
+            ? FHE.add(_totalPaid[agent], transferred)
+            : transferred;
+        FHE.allowThis(_lastPaid[agent]);
+        FHE.allowThis(_totalPaid[agent]);
+        FHE.allow(_lastPaid[agent], employer);
+        FHE.allow(_lastPaid[agent], agent);
+        FHE.allow(_totalPaid[agent], employer);
+        FHE.allow(_totalPaid[agent], agent);
+
+        paymentCount += 1;
+        emit PayrollSent(agent, paymentCount);
+    }
+
+    /// @notice Selective disclosure: let `auditor` decrypt one agent's totals.
+    function grantAuditor(address agent, address auditor) external onlyEmployer {
+        require(FHE.isInitialized(_totalPaid[agent]), "no payments");
+        FHE.allow(_totalPaid[agent], auditor);
+        FHE.allow(_lastPaid[agent], auditor);
+        emit AuditorGranted(agent, auditor);
+    }
+
+    function salaryCap() external view returns (euint64) { return _salaryCap; }
+    function totalPaid(address agent) external view returns (euint64) { return _totalPaid[agent]; }
+    function lastPaid(address agent) external view returns (euint64) { return _lastPaid[agent]; }
 }

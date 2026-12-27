@@ -1,4 +1,7 @@
-.env
 node_modules/
 artifacts/
 cache/
+.env
+*.key
+*.log
+*-result.json
