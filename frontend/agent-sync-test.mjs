@@ -66,6 +66,12 @@ await page.waitForTimeout(1200);
 console.log("after custom view:", await page.evaluate(() =>
   document.querySelector(".view.active").id), await state());
 await page.selectOption("#paySelect", "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF");
+await page.fill("#importContract", "0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9");
+await page.click("#importBtn");
+await page.waitForFunction(() =>
+  localStorage.getItem("ritualpay.myContract") === "0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9",
+  null, { timeout: 30000 });
+console.log("imported contract:", await page.evaluate(() => localStorage.getItem("ritualpay.myContract")));
 await page.evaluate(() => document.querySelector("#paySelect").scrollIntoView({ block: "center" }));
 await page.waitForTimeout(600);
 await page.screenshot({ path: "frontend/screenshots/agent-sync-payroll-mobile.png" });

@@ -373,6 +373,23 @@ async function deployMine(btn) {
     await refreshReads();
   } catch (e) { toast(errText(e)); }
 }
+async function importContract(btn) {
+  const addr = $("#importContract")?.value.trim() || "";
+  if (!ethers.isAddress(addr))
+    return toast(L("Paste your RitualPay contract address (0x…)", "Tempel alamat kontrak RitualPay-mu (0x…)"));
+  busy(btn, true, L("Importing…", "Mengimpor…"));
+  try {
+    const code = await readProvider.getCode(addr);
+    if (code === "0x") return toast(L("No contract at that address on BSC testnet", "Tidak ada kontrak di alamat itu di BSC testnet"));
+    const c = new ethers.Contract(addr, RITUALPAY_ABI, readProvider);
+    const employer = await c.employer();
+    myContract = ethers.getAddress(addr);
+    localStorage.setItem(LS_KEY, myContract);
+    toast(L("Contract imported ✓ employer ", "Kontrak diimpor ✓ employer ") + short(employer));
+    await refreshReads();
+  } catch (e) { toast(errText(e)); }
+  finally { busy(btn, false); }
+}
 async function fundWrap(btn) {
   if (!await requireWallet(btn)) return;
   const amt = parseAmt($("#wrapAmt")?.value || "1000");
@@ -538,6 +555,7 @@ async function lookupAgent(btn) {
 function wire() {
   $("#connectBtn")?.addEventListener("click", e => connect(e.currentTarget));
   $("#deployBtn")?.addEventListener("click", e => deployMine(e.currentTarget));
+  $("#importBtn")?.addEventListener("click", e => importContract(e.currentTarget));
   $("#wrapBtn")?.addEventListener("click", e => fundWrap(e.currentTarget));
   $("#capBtn")?.addEventListener("click", e => setCap(e.currentTarget));
   $("#execBtn")?.addEventListener("click", e => pay(e.currentTarget));

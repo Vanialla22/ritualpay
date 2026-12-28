@@ -509,7 +509,10 @@ footer b{color:var(--yellow)}
                 <div class="note" id="chainStatus">…</div>
         <div class="field"><label data-en="Step 1 — your own contract (canonical employer is the demo wallet)" data-id="Langkah 1 — kontrakmu sendiri (employer kanonis adalah wallet demo)">Step 1 — your own contract (canonical employer is the demo wallet)</label>
           <button class="cta" id="deployBtn" style="margin-top:0"><span data-en="Deploy my RitualPay" data-id="Deploy RitualPay-ku">Deploy my RitualPay</span> →</button>
-          <button class="copy-btn" id="useCanonicalBtn" style="margin-top:10px" data-en="Use canonical proof contract" data-id="Pakai kontrak bukti kanonis">Use canonical proof contract</button></div>
+          <button class="copy-btn" id="useCanonicalBtn" style="margin-top:10px" data-en="Use canonical proof contract" data-id="Pakai kontrak bukti kanonis">Use canonical proof contract</button>
+          <div class="field"><label data-en="Already deployed on another domain? Import your contract" data-id="Sudah deploy di domain lain? Impor kontrakmu">Already deployed on another domain? Import your contract</label>
+            <input id="importContract" placeholder="0x…" autocomplete="off" spellcheck="false">
+            <button class="copy-btn" id="importBtn" style="margin-top:10px" data-en="Import contract" data-id="Impor kontrak">Import contract</button></div></div>
         <div class="field"><label data-en="Step 2 — mint free USDCMock, wrap to cUSDCMock, authorize operator" data-id="Langkah 2 — mint USDCMock gratis, wrap ke cUSDCMock, izinkan operator">Step 2 — mint free USDCMock, wrap to cUSDCMock, authorize operator</label>
           <input id="wrapAmt" type="number" min="0" step="any" value="1000">
           <button class="cta" id="wrapBtn"><span data-en="Mint + wrap + authorize" data-id="Mint + wrap + izinkan">Mint + wrap + authorize</span> →</button></div>
@@ -661,7 +664,7 @@ window.RP={toast,get lang(){return lang;},go};
 }catch(e){document.querySelector("#payCount").textContent="4";}})();
 let rpLoaded=false,rpLoading=null;
 document.addEventListener("click",async e=>{
-  const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#signDecrypt");
+  const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#importBtn,#signDecrypt");
   if(!btn||rpLoaded)return;
   if(btn.id==="execBtn"){
     const a=document.querySelector("#payAddr")?.value.trim()||"";
@@ -750,6 +753,11 @@ document.querySelector("#refreshBtn").onclick=()=>{if(rpLoaded)return;location.r
    restarted, load the on-chain module right away so the flow popup resumes
    and stays until that transaction confirms. */
 try{
+  const contractParam=new URLSearchParams(location.search).get("contract");
+  if(contractParam&&/^0x[0-9a-fA-F]{40}$/.test(contractParam)){
+    localStorage.setItem("ritualpay.myContract",contractParam);
+    toast(lang==="id"?"Kontrakmu diimpor ✓":"Your contract was imported ✓");
+  }
   const box=document.querySelector("#liveActivity");
   const items=JSON.parse(localStorage.getItem("ritualpay.activity")||"[]");
   items.forEach(item=>{
