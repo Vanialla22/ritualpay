@@ -1,5 +1,8 @@
 # RitualPay — Confidential AI-Agent Payroll (Zama × BNB Chain)
 
+> **AI agents paid in ONE transaction — salaries encrypted, over-cap settles
+> exactly 0. Not clamped, not reverted, not leaked.**
+
 **BNB Chain Privacy Hackathon — Zama track (Confidential Onchain Finance)**
 Deadline submit: 15 Jan 2027 23:59 UTC = 16 Jan 2027 06:59 WIB · Judging selesai 22 Jan 2027
 Hadiah track: 10.000 cUSDT, s.d. 5 pemenang.
@@ -18,6 +21,31 @@ terbaca siapa pun. RitualPay membayar agent dalam **cUSDCMock (ERC-7984)** di BS
 testnet: nominal gaji adalah ciphertext `euint64` Zama FHE. Kontrak tetap bisa
 menegakkan aturan — cap gaji terenkripsi — tanpa pernah melihat angkanya.
 Yang publik hanya alamat dan timing; nominal, cap, total, dan saldo terenkripsi.
+
+## Pembeda (kenapa bukan payroll biasa)
+
+| Pendekatan | Over-cap | Batch | Nominal bocor? |
+|---|---|---|---|
+| Payroll publik biasa | — | satu-satu | Ya, semua terbaca |
+| Cap dengan clamp | Dibayar sebesar cap | — | Sebagian (cap ketahuan) |
+| Cap dengan revert | Tx gagal | Baris lain ikut gagal | Ya, dari kegagalan tx |
+| **RitualPay** | **Settle terenkripsi 0** | **2–5 agen, 1 tx, 1 hash** | **Tidak** |
+
+Bukti satu hash multi pay (100 + 100 + over-cap 900 → 0):
+https://testnet.bscscan.com/tx/0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c
+
+```mermaid
+flowchart LR
+  E[Employer browser] -->|encrypt salary + cap| R[Zama relayer]
+  R -->|ciphertext + proof| C[RitualPay BSC testnet]
+  C -->|FHE.le + FHE.select| C
+  C -->|confidentialTransferFrom| T[cUSDCMock ERC-7984]
+  T --> A1[Agent 1 encrypted]
+  T --> A2[Agent 2 encrypted]
+  C -.->|EIP-712 decrypt| D[Employer / agent / granted auditor]
+```
+
+Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
 
 ## ✅ Sudah real (live + terbukti on-chain)
 

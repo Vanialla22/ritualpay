@@ -348,6 +348,18 @@ footer b{color:var(--yellow)}
       <div class="user-chip"><span class="avatar">V</span><span class="uname">Vanilla</span></div>
     </div>
 
+    <div id="judgeBanner" hidden style="margin-top:16px;border:1px solid var(--yellow);border-radius:16px;padding:16px 18px;background:#141207">
+      <b style="color:var(--yellow)">👩‍⚖️ Judge quick path (2 minutes)</b>
+      <div style="color:var(--muted);margin-top:6px;font-size:14px;line-height:1.6">
+        1) Connect wallet (BSC testnet, a little tBNB for gas) →
+        2) Payroll Step 1 deploy yours → Step 2 mint+wrap 1000 →
+        Step 3 cap 500 → Step 4b multi pay 2 agents in ONE tx.
+        Over-cap settles encrypted 0. Proof:
+        <a href="https://testnet.bscscan.com/tx/0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c" target="_blank" rel="noopener" style="color:var(--yellow)">one-hash multi pay ↗</a>
+      </div>
+    </div>
+    <script>if(new URLSearchParams(location.search).has("judge"))document.getElementById("judgeBanner").hidden=false;</script>
+
     <!-- ===== DASHBOARD ===== -->
     <section class="view active" id="view-dashboard">
       <div class="hero">
