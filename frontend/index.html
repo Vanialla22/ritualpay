@@ -515,6 +515,12 @@ footer b{color:var(--yellow)}
           <button class="cta" id="capBtn"><span data-en="Encrypt & set cap" data-id="Enkripsi & pasang batas">Encrypt &amp; set cap</span> →</button></div>
         <div class="field"><label data-en="Step 4 — pay agent" data-id="Langkah 4 — bayar agen">Step 4 — pay agent</label></div>
 <div class="field"><label data-en="Agent address" data-id="Alamat agen">Agent address</label>
+          <select id="paySelect" aria-label="Pay agent">
+            <option value="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15">AGENT-01 · 0x752f…5D15</option>
+            <option value="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF" selected>TESTER · 0xCe96…69DF</option>
+            <option value="custom" data-en="Custom address…" data-id="Alamat custom…">Custom address…</option>
+          </select></div>
+        <div class="field" id="payCustom" hidden><label data-en="Custom agent address" data-id="Alamat agen custom">Custom agent address</label>
           <input id="payAddr" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
         <div class="field"><label data-en="Salary (cUSDCMock)" data-id="Gaji (cUSDCMock)">Salary (cUSDCMock)</label>
           <input id="payAmt" type="number" min="0" step="any" placeholder="250"></div>
@@ -667,13 +673,36 @@ document.querySelector("#eyeBtn").addEventListener("click",()=>{
   document.querySelector("#overlay").classList.add("open");});
 document.querySelector("#cancelDecrypt").onclick=()=>document.querySelector("#overlay").classList.remove("open");
 const lookupSelect=document.querySelector("#lookupSelect"),lookupAddr=document.querySelector("#lookupAddr"),lookupCustom=document.querySelector("#lookupCustom");
-function syncLookup(){const custom=lookupSelect.value==="custom";lookupCustom.hidden=!custom;
-  if(!custom)lookupAddr.value=lookupSelect.value;
-  else if([...lookupSelect.options].some(o=>o.value===lookupAddr.value))lookupAddr.value="";}
-lookupSelect.addEventListener("change",()=>{syncLookup();
-  toast(lookupSelect.value==="custom"?(lang==="id"?"Isi alamat custom":"Enter a custom address"):"✓ "+lookupSelect.options[lookupSelect.selectedIndex].text);
+const paySelect=document.querySelector("#paySelect"),payAddr=document.querySelector("#payAddr"),payCustom=document.querySelector("#payCustom");
+const PRESET_AGENTS=[...lookupSelect.options].map(o=>o.value).filter(v=>v!=="custom");
+/* One selected agent everywhere: Agents lookup <-> Payroll step 4. */
+function setAgent(value){
+  const custom=value==="custom"||!PRESET_AGENTS.includes(value);
+  const addr=custom?(value==="custom"?"":value):value;
+  lookupSelect.value=custom?"custom":value;
+  paySelect.value=custom?"custom":value;
+  lookupCustom.hidden=!custom;payCustom.hidden=!custom;
+  if(lookupAddr.value!==addr)lookupAddr.value=addr;
+  if(payAddr.value!==addr)payAddr.value=addr;
+  try{localStorage.setItem("ritualpay.selectedAgent",custom?"custom":value);
+      if(custom&&addr)localStorage.setItem("ritualpay.customAgent",addr);}catch(e){}
+}
+function agentToast(select){
+  toast(select.value==="custom"
+    ?(lang==="id"?"Isi alamat custom":"Enter a custom address")
+    :"✓ "+select.options[select.selectedIndex].text+(lang==="id"?" — siap di Step 4":" — ready in Step 4"));
+}
+lookupSelect.addEventListener("change",()=>{setAgent(lookupSelect.value);agentToast(lookupSelect);
   if(lookupSelect.value==="custom")lookupAddr.focus();});
-syncLookup();
+paySelect.addEventListener("change",()=>{setAgent(paySelect.value);agentToast(paySelect);
+  if(paySelect.value==="custom")payAddr.focus();});
+lookupAddr.addEventListener("input",()=>setAgent(lookupAddr.value.trim()||"custom"));
+payAddr.addEventListener("input",()=>setAgent(payAddr.value.trim()||"custom"));
+try{
+  const saved=localStorage.getItem("ritualpay.selectedAgent");
+  const savedCustom=localStorage.getItem("ritualpay.customAgent");
+  setAgent(saved==="custom"&&savedCustom?savedCustom:(saved||lookupSelect.value));
+}catch(e){setAgent(lookupSelect.value);}
 document.querySelector("#refreshBtn").onclick=()=>{if(rpLoaded)return;location.reload();};
 /* Restore this device's activity instantly; if a tx was pending when the page
    restarted, load the on-chain module right away so the flow popup resumes

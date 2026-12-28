@@ -1,0 +1,48 @@
+// Verify Agents lookup <-> Payroll step 4 selected-agent sync.
+import { chromium } from "/home/hatch/workspace/pwtest/node_modules/playwright-core/index.mjs";
+import { readFileSync, existsSync } from "node:fs";
+import { extname, join } from "node:path";
+const exe = process.env.HOME + "/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome";
+const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
+const errors = [];
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg" };
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+page.on("pageerror", e => errors.push(String(e).slice(0, 200)));
+await page.route("**/*", async route => {
+  const url = new URL(route.request().url());
+  if (url.hostname === "bsc-testnet-rpc.publicnode.com") {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: route.request().postData() });
+    return route.fulfill({ status: 200, contentType: "application/json", body: await r.text() });
+  }
+  if (url.hostname === "127.0.0.1") {
+    const path = join("frontend", url.pathname === "/" ? "index.html" : url.pathname);
+    if (existsSync(path)) return route.fulfill({ status: 200,
+      contentType: MIME[extname(path)] || "application/octet-stream", body: readFileSync(path) });
+  }
+  return route.abort();
+});
+await page.goto("http://127.0.0.1:8791/", { waitUntil: "load", timeout: 60000 });
+const state = () => page.evaluate(() => ({
+  lookup: document.querySelector("#lookupSelect").value,
+  lookupAddr: document.querySelector("#lookupAddr").value,
+  pay: document.querySelector("#paySelect").value,
+  payAddr: document.querySelector("#payAddr").value,
+  payCustomHidden: document.querySelector("#payCustom").hidden,
+}));
+console.log("default:", await state());
+await page.click('#bottomNav [data-nav="agents"]');
+await page.selectOption("#lookupSelect", "0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15");
+console.log("agents->payroll:", await state());
+await page.click('#bottomNav [data-nav="payroll"]');
+await page.selectOption("#paySelect", "custom");
+await page.fill("#payAddr", "0x1111111111111111111111111111111111111111");
+console.log("payroll custom->agents:", await state());
+await page.selectOption("#paySelect", "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF");
+await page.fill("#payAmt", "250");
+console.log("back to tester:", await state());
+await page.evaluate(() => document.querySelector("#paySelect").scrollIntoView({ block: "center" }));
+await page.waitForTimeout(600);
+await page.screenshot({ path: "frontend/screenshots/agent-sync-payroll-mobile.png" });
+console.log("ERRORS:", errors.length ? errors : "none");
+await browser.close();

@@ -515,9 +515,12 @@ async function lookupAgent(btn) {
     const r = ritualRead();
     const [total, last, bal] = await Promise.all([
       r.totalPaid(a), r.lastPaid(a), cusdcRead.confidentialBalanceOf(a)]);
+    const handle = h => h === ZERO_HANDLE
+      ? L("not paid yet on the active contract", "belum dibayar di kontrak aktif")
+      : `<code>${short(h)}</code> 🔒`;
     $("#lookupOut").innerHTML =
-      `totalPaid <code>${short(total)}</code> 🔒<br>lastPaid <code>${short(last)}</code> 🔒<br>` +
-      `cUSDCMock <code>${short(bal)}</code> 🔒<br>` +
+      `totalPaid ${handle(total)}<br>lastPaid ${handle(last)}<br>` +
+      `cUSDCMock ${handle(bal)}<br>` +
       L("Handles are public; values decrypt only for employer / agent / granted auditor.",
         "Handle publik; nilai hanya didekripsi employer / agen / auditor berizin.");
     toast(L("Handles read live ✓", "Handle dibaca live ✓"));
