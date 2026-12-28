@@ -874,7 +874,7 @@ try{
   });
 })();
 </script>
-<div id="mcpModal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px">
+<div id="mcpModal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;display:none;align-items:center;justify-content:center;padding:16px">
   <div style="background:#111;border:1px solid var(--yellow,#f0b90b);border-radius:18px;max-width:560px;width:100%;padding:22px;color:#eee;max-height:90vh;overflow:auto">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <b style="color:var(--yellow,#f0b90b);font-size:18px">🤖 MCP — human prompts, agent pays</b>
@@ -899,9 +899,9 @@ node mcp/ritualpay-mcp.mjs</pre>
 <script>
 (function(){
   var modal=document.getElementById("mcpModal");
-  document.getElementById("mcpBtn").onclick=function(){modal.hidden=false;};
-  document.getElementById("mcpClose").onclick=function(){modal.hidden=true;};
-  modal.addEventListener("click",function(e){if(e.target===modal)modal.hidden=true;});
+  document.getElementById("mcpBtn").onclick=function(){modal.hidden=false;modal.style.display="flex";};
+  document.getElementById("mcpClose").onclick=function(){modal.hidden=true;modal.style.display="none";};
+  modal.addEventListener("click",function(e){if(e.target===modal){modal.hidden=true;modal.style.display="none";}});
   document.getElementById("mcpTest").onclick=async function(){
     var out=document.getElementById("mcpOut"); out.textContent="Calling ritualpay_status …";
     try{
