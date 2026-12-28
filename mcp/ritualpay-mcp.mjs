@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// RitualPay MCP server (stdio, zero extra deps).
+// Additive feature: lets an AI agent run confidential payroll by prompt.
+// Employer key stays local (env RITUALPAY_KEY_FILE, default ~/.config/ritualpay/agent.key).
+// BSC testnet only. Amounts encrypted via Zama relayer, cap enforced on-chain.
+import { ethers } from "ethers";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { createInterface } from "node:readline";
+import { ZamaSDK } from "@zama-fhe/sdk";
+import { createConfig } from "@zama-fhe/sdk/ethers";
+import { node } from "@zama-fhe/sdk/node";
+import { bscTestnet } from "@zama-fhe/sdk/chains";
+
+const RPC = process.env.RITUALPAY_RPC || "https://bsc-testnet-rpc.publicnode.com";
+const RITUAL = process.env.RITUALPAY_CONTRACT || "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97";
+const KEY_FILE = process.env.RITUALPAY_KEY_FILE || `${homedir()}/.config/ritualpay/agent.key`;
+const M = 10n ** 6n;
+
+const provider = new ethers.JsonRpcProvider(RPC);
+const wallet = new ethers.Wallet(readFileSync(KEY_FILE, "utf8").trim(), provider);
+const artifact = JSON.parse(readFileSync(new URL("../artifacts/contracts/RitualPay.sol/RitualPay.json", import.meta.url), "utf8"));
+const ritual = new ethers.Contract(RITUAL, artifact.abi, wallet);
+let sdk = null;
+function getSdk() {
+  if (!sdk) sdk = new ZamaSDK(createConfig({
+    chains: [{ ...bscTestnet, network: RPC }],
+    provider, signer: wallet,
+    relayers: { [bscTestnet.id]: node() },
+  }));
+  return sdk;
+}
+async function encrypt(amounts) {
+  const { encryptedValues, inputProof } = await getSdk().encrypt({
+    values: amounts.map(v => ({ value: BigInt(Math.round(v * 1e6)), type: "euint64" })),
+    contractAddress: RITUAL, userAddress: wallet.address,
+  });
+  return { handles: encryptedValues.map(h => ethers.hexlify(h)), proof: ethers.hexlify(inputProof) };
+}
+function checkRow(addr, amt) {
+  if (!ethers.isAddress(addr || "")) throw new Error(`Invalid EVM address: ${addr}`);
+  if (!(Number(amt) > 0)) throw new Error(`Amount must be > 0 for ${addr}`);
+}
+const TOOLS = [
+  { name: "ritualpay_status", description: "RitualPay contract, employer, payment count, tBNB balance (BSC testnet)",
+    inputSchema: { type: "object", properties: {} } },
+  { name: "ritualpay_pay_agent", description: "Pay ONE agent a confidential salary (encrypted, cap enforced, over-cap settles 0)",
+    inputSchema: { type: "object", required: ["address", "amount"], properties: {
+      address: { type: "string", description: "Agent EVM address 0x..." },
+      amount: { type: "number", description: "Salary in cUSDCMock units, e.g. 250" } } } },
+  { name: "ritualpay_multi_pay", description: "Payday: pay 2-5 agents in ONE transaction, all salaries encrypted, same encrypted cap per row",
+    inputSchema: { type: "object", required: ["rows"], properties: {
+      rows: { type: "array", minItems: 2, maxItems: 5, items: { type: "object",
+        required: ["address", "amount"], properties: {
+          address: { type: "string" }, amount: { type: "number" } } } } } } },
+];
+async function callTool(name, args = {}) {
+  if (name === "ritualpay_status") {
+    return { contract: RITUAL, employer: wallet.address, chainId: 97,
+      paymentCount: (await ritual.paymentCount()).toString(),
+      tBNB: ethers.formatEther(await provider.getBalance(wallet.address)) };
+  }
+  if (name === "ritualpay_pay_agent") {
+    checkRow(args.address, args.amount);
+    const enc = await encrypt([args.amount]);
+    const tx = await ritual.pay(args.address, enc.handles[0], enc.proof, { gasLimit: 1_200_000n });
+    const rc = await tx.wait();
+    return { tx: tx.hash, status: rc.status, block: rc.blockNumber,
+      note: "Amount encrypted; over-cap settles 0" };
+  }
+  if (name === "ritualpay_multi_pay") {
+    const rows = args.rows || [];
+    if (rows.length < 2 || rows.length > 5) throw new Error("Multi pay needs 2-5 agents");
+    rows.forEach(r => checkRow(r.address, r.amount));
+    const enc = await encrypt(rows.map(r => r.amount));
+    const tx = await ritual.payBatch(rows.map(r => r.address), enc.handles, enc.proof,
+      { gasLimit: BigInt(700_000 + rows.length * 800_000) });
+    const rc = await tx.wait();
+    return { tx: tx.hash, status: rc.status, block: rc.blockNumber, agents: rows.length,
+      note: "One tx, amounts encrypted, over-cap rows settle 0" };
+  }
+  throw new Error(`Unknown tool ${name}`);
+}
+const send = obj => process.stdout.write(JSON.stringify(obj) + "\n");
+const rl = createInterface({ input: process.stdin });
+rl.on("close", () => setTimeout(() => process.exit(0), 500));
+rl.on("line", async line => {
+  if (!line.trim()) return;
+  let req; try { req = JSON.parse(line); } catch { return; }
+  const { id, method, params } = req;
+  try {
+    if (method === "initialize") send({ jsonrpc: "2.0", id, result: {
+      protocolVersion: params?.protocolVersion || "2024-11-05",
+      capabilities: { tools: {} },
+      serverInfo: { name: "ritualpay-mcp", version: "0.1.0" } } });
+    else if (method === "tools/list") send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
+    else if (method === "tools/call") {
+      const out = await callTool(params.name, params.arguments);
+      send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] } });
+    }
+    else if (id !== undefined) send({ jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found ${method}` } });
+  } catch (e) {
+    if (id !== undefined) send({ jsonrpc: "2.0", id, result: {
+      isError: true, content: [{ type: "text", text: String(e.message || e) }] } });
+  }
+});

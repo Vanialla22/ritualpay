@@ -109,6 +109,15 @@ Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
   Complete 100): https://hackquest.io/projects/RitualPay · Thread X:
   https://x.com/Vaniabona1/status/2137557452166221990
 
+### MCP server — agen AI yang bayar (human + agent)
+- `mcp/ritualpay-mcp.mjs`: MCP server stdio gratis, nol dependensi tambahan.
+  Tool: `ritualpay_status`, `ritualpay_pay_agent`, `ritualpay_multi_pay`.
+  Key employer tetap lokal (`RITUALPAY_KEY_FILE`), tidak pernah ke cloud.
+- Terbukti live 29 Des 2026: multi pay via MCP 1+1 ke AGENT-01 + TESTER,
+  satu tx status 1:
+  https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373f41f36286dd42e5fe
+- Jalanin: `node mcp/ritualpay-mcp.mjs` lalu sambungkan client MCP favoritmu.
+
 ## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
 
 - **Gate identitas di kontrak:** `pay`/`payBatch` menolak agen yang tidak
