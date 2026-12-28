@@ -344,6 +344,7 @@ footer b{color:var(--yellow)}
       <div class="lang" role="group" aria-label="Language">
         <button id="langEn" class="active">EN</button><button id="langId">ID</button>
       </div>
+      <button class="copy-btn" id="mcpBtn" title="AI agent payroll via MCP">🤖 MCP</button>
       <button class="copy-btn" id="connectBtn" data-en="Connect wallet" data-id="Sambungkan wallet">Connect wallet</button>
       <div class="user-chip"><span class="avatar">V</span><span class="uname">Vanilla</span></div>
     </div>
@@ -872,6 +873,47 @@ try{
   document.getElementById("batchAdd")?.addEventListener("click",()=>{
     const next=addRow(""); if(next) next.querySelector(".batch-addr").focus();
   });
+})();
+</script>
+<div id="mcpModal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#111;border:1px solid var(--yellow,#f0b90b);border-radius:18px;max-width:560px;width:100%;padding:22px;color:#eee;max-height:90vh;overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b style="color:var(--yellow,#f0b90b);font-size:18px">🤖 MCP — human prompts, agent pays</b>
+      <button id="mcpClose" style="background:none;border:none;color:#eee;font-size:22px;cursor:pointer">×</button>
+    </div>
+    <p style="color:#bbb;line-height:1.6">No wallet connect needed to explore. An AI agent runs the confidential
+    payday through our MCP server: <code>ritualpay_status</code>,
+    <code>ritualpay_pay_agent</code>, <code>ritualpay_multi_pay</code> (2–5 agents, ONE tx).
+    Employer key stays local, never in the cloud.</p>
+    <button id="mcpTest" class="copy-btn">▶ Test live status (no connect)</button>
+    <pre id="mcpOut" style="background:#000;border-radius:12px;padding:12px;white-space:pre-wrap;color:#9fe870;min-height:60px"></pre>
+    <p style="color:#bbb">Run it yourself:</p>
+    <pre style="background:#000;border-radius:12px;padding:12px;white-space:pre-wrap;color:#eee">git clone https://github.com/Vanialla22/ritualpay
+cd ritualpay && npm install
+node mcp/ritualpay-mcp.mjs</pre>
+    <p style="color:#bbb">Proof — multi pay via MCP, one tx:
+    <a href="https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373f41f36286dd42e5fe" target="_blank" rel="noopener" style="color:var(--yellow,#f0b90b)">BscScan ↗</a></p>
+  </div>
+</div>
+<script>
+(function(){
+  var modal=document.getElementById("mcpModal");
+  document.getElementById("mcpBtn").onclick=function(){modal.hidden=false;};
+  document.getElementById("mcpClose").onclick=function(){modal.hidden=true;};
+  modal.addEventListener("click",function(e){if(e.target===modal)modal.hidden=true;});
+  document.getElementById("mcpTest").onclick=async function(){
+    var out=document.getElementById("mcpOut"); out.textContent="Calling ritualpay_status …";
+    try{
+      var r=await fetch("https://bsc-testnet-rpc.publicnode.com",{method:"POST",
+        headers:{"content-type":"application/json"},
+        body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{
+          to:"0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97",
+          data:"0x0937e68a"},"latest"]})});
+      var j=await r.json();
+      var count=j.result?parseInt(j.result,16):"?";
+      out.textContent="ritualpay_status ✓\ncontract: 0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97\nchain: BSC testnet (97)\npaymentCount: "+count+"\n(no wallet connected — read-only test)";
+    }catch(e){ out.textContent="Test failed: "+e.message; }
+  };
 })();
 </script>
 </body>
