@@ -25,12 +25,29 @@ const ritualRead = new ethers.Contract(RITUAL, artifact.abi, provider);
 let _wallet = null, _ritual = null;
 function wallet() { // lazy: key only read when a paying tool runs
   if (!_wallet) {
-    _wallet = new ethers.Wallet(readFileSync(KEY_FILE, "utf8").trim(), provider);
+    let key;
+    try { key = readFileSync(KEY_FILE, "utf8").trim(); }
+    catch { throw new Error("Employer key file not readable"); }
+    try { _wallet = new ethers.Wallet(key, provider); }
+    catch { throw new Error("Employer key file is not a valid private key"); }
     _ritual = new ethers.Contract(RITUAL, artifact.abi, _wallet);
   }
   return _wallet;
 }
 function ritual() { wallet(); return _ritual; }
+async function assertEmployer() {
+  const employer = await ritualRead.employer();
+  if (wallet().address.toLowerCase() !== employer.toLowerCase())
+    throw new Error("Key file is not the contract employer");
+}
+function parseAmount(v, label = "Amount") {
+  if (typeof v === "number" && !Number.isFinite(v)) throw new Error(`${label} must be a finite number`);
+  let micro;
+  try { micro = ethers.parseUnits(String(v), 6); }
+  catch { throw new Error(`${label} is not a valid amount: ${v}`); }
+  if (micro <= 0n) throw new Error(`${label} must be > 0`);
+  return micro;
+}
 let sdk = null;
 function getSdk() {
   if (!sdk) sdk = new ZamaSDK(createConfig({
@@ -42,14 +59,14 @@ function getSdk() {
 }
 async function encrypt(amounts) {
   const { encryptedValues, inputProof } = await getSdk().encrypt({
-    values: amounts.map(v => ({ value: BigInt(Math.round(v * 1e6)), type: "euint64" })),
+    values: amounts.map(v => ({ value: v, type: "euint64" })),
     contractAddress: RITUAL, userAddress: wallet().address,
   });
   return { handles: encryptedValues.map(h => ethers.hexlify(h)), proof: ethers.hexlify(inputProof) };
 }
 function checkRow(addr, amt) {
   if (!ethers.isAddress(addr || "")) throw new Error(`Invalid EVM address: ${addr}`);
-  if (!(Number(amt) > 0)) throw new Error(`Amount must be > 0 for ${addr}`);
+  return parseAmount(amt, `Amount for ${addr}`);
 }
 const TOOLS = [
   { name: "ritualpay_status", description: "RitualPay contract, employer, payment count, tBNB balance (BSC testnet)",
@@ -57,16 +74,16 @@ const TOOLS = [
   { name: "ritualpay_pay_agent", description: "Pay ONE agent a confidential salary (encrypted, cap enforced, over-cap settles 0)",
     inputSchema: { type: "object", required: ["address", "amount"], properties: {
       address: { type: "string", description: "Agent EVM address 0x..." },
-      amount: { type: "number", description: "Salary in cUSDCMock units, e.g. 250" } } } },
+      amount: { type: ["number", "string"], description: "Salary in cUSDCMock units, e.g. 250" } } } },
   { name: "ritualpay_multi_pay", description: "Payday: pay 2-5 agents in ONE transaction, all salaries encrypted, same encrypted cap per row",
     inputSchema: { type: "object", required: ["rows"], properties: {
       rows: { type: "array", minItems: 2, maxItems: 5, items: { type: "object",
         required: ["address", "amount"], properties: {
-          address: { type: "string" }, amount: { type: "number" } } } } } } },
+          address: { type: "string" }, amount: { type: ["number", "string"] } } } } } } },
   { name: "ritualpay_mint_wrap", description: "Mint free USDCMock and wrap to confidential cUSDCMock, authorize RitualPay operator",
-    inputSchema: { type: "object", properties: { amount: { type: "number", description: "Amount, default 1000" } } } },
+    inputSchema: { type: "object", properties: { amount: { type: ["number", "string"], description: "Amount, default 1000" } } } },
   { name: "ritualpay_set_cap", description: "Set encrypted salary cap (over-cap payments settle 0)",
-    inputSchema: { type: "object", required: ["amount"], properties: { amount: { type: "number" } } } },
+    inputSchema: { type: "object", required: ["amount"], properties: { amount: { type: ["number", "string"] } } } },
 ];
 async function callTool(name, args = {}) {
   if (name === "ritualpay_status") {
@@ -76,8 +93,9 @@ async function callTool(name, args = {}) {
       tBNB: ethers.formatEther(await provider.getBalance(employer)) };
   }
   if (name === "ritualpay_pay_agent") {
-    checkRow(args.address, args.amount);
-    const enc = await encrypt([args.amount]);
+    const micro = checkRow(args.address, args.amount);
+    await assertEmployer();
+    const enc = await encrypt([micro]);
     const tx = await ritual().pay(args.address, enc.handles[0], enc.proof, { gasLimit: 1_200_000n });
     const rc = await tx.wait();
     return { tx: tx.hash, status: rc.status, block: rc.blockNumber,
@@ -86,8 +104,9 @@ async function callTool(name, args = {}) {
   if (name === "ritualpay_multi_pay") {
     const rows = args.rows || [];
     if (rows.length < 2 || rows.length > 5) throw new Error("Multi pay needs 2-5 agents");
-    rows.forEach(r => checkRow(r.address, r.amount));
-    const enc = await encrypt(rows.map(r => r.amount));
+    const micros = rows.map(r => checkRow(r.address, r.amount));
+    await assertEmployer();
+    const enc = await encrypt(micros);
     const tx = await ritual().payBatch(rows.map(r => r.address), enc.handles, enc.proof,
       { gasLimit: BigInt(700_000 + rows.length * 800_000) });
     const rc = await tx.wait();
@@ -95,7 +114,7 @@ async function callTool(name, args = {}) {
       note: "One tx, amounts encrypted, over-cap rows settle 0" };
   }
   if (name === "ritualpay_mint_wrap") {
-    const amt = BigInt(Math.round((args.amount || 1000) * 1e6));
+    const amt = parseAmount(args.amount ?? 1000, "Mint amount");
     const usdc = new ethers.Contract(USDC, ["function mint(address,uint256)","function approve(address,uint256) returns(bool)"], wallet());
     const cusdc = new ethers.Contract(CUSDC, ["function wrap(address,uint256) returns(bytes32)","function isOperator(address,address) view returns(bool)","function setOperator(address,uint48)"], wallet());
     const txs = {};
@@ -106,11 +125,12 @@ async function callTool(name, args = {}) {
       const until = Math.floor(Date.now() / 1000) + 7 * 86400;
       txs.setOperator = (await (await cusdc.setOperator(RITUAL, until, { gasLimit: 120_000n })).wait()).hash;
     }
-    return { amount: Number(amt) / 1e6, txs, note: "Free testnet mock, wrapped confidential" };
+    return { amount: ethers.formatUnits(amt, 6), txs, note: "Free testnet mock, wrapped confidential" };
   }
   if (name === "ritualpay_set_cap") {
-    if (!(Number(args.amount) > 0)) throw new Error("Cap must be > 0");
-    const enc = await encrypt([args.amount]);
+    const micro = parseAmount(args.amount, "Cap");
+    await assertEmployer();
+    const enc = await encrypt([micro]);
     const tx = await ritual().setSalaryCap(enc.handles[0], enc.proof, { gasLimit: 1_100_000n });
     const rc = await tx.wait();
     return { tx: tx.hash, status: rc.status, note: "Cap encrypted on-chain" };
@@ -119,9 +139,9 @@ async function callTool(name, args = {}) {
 }
 const send = obj => process.stdout.write(JSON.stringify(obj) + "\n");
 const rl = createInterface({ input: process.stdin });
-let pending = 0;
-rl.on("close", () => { const t = setInterval(() => { if (!pending) { clearInterval(t); process.exit(0); } }, 200); });
-rl.on("line", async line => { pending++; try {
+let queue = Promise.resolve();
+rl.on("close", () => { queue.then(() => process.exit(0)); });
+async function handle(line) {
   if (!line.trim()) return;
   let req; try { req = JSON.parse(line); } catch { return; }
   const { id, method, params } = req;
@@ -129,7 +149,8 @@ rl.on("line", async line => { pending++; try {
     if (method === "initialize") send({ jsonrpc: "2.0", id, result: {
       protocolVersion: params?.protocolVersion || "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "ritualpay-mcp", version: "0.1.0" } } });
+      serverInfo: { name: "ritualpay-mcp", version: "0.1.1" } } });
+    else if (method === "ping") send({ jsonrpc: "2.0", id, result: {} });
     else if (method === "tools/list") send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
     else if (method === "tools/call") {
       const out = await callTool(params.name, params.arguments);
@@ -140,4 +161,5 @@ rl.on("line", async line => { pending++; try {
     if (id !== undefined) send({ jsonrpc: "2.0", id, result: {
       isError: true, content: [{ type: "text", text: String(e.message || e) }] } });
   }
-} finally { pending--; } });
+}
+rl.on("line", line => { queue = queue.then(() => handle(line)); });
