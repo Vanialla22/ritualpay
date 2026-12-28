@@ -7,8 +7,7 @@
 Deadline submit: 15 Jan 2027 23:59 UTC = 16 Jan 2027 06:59 WIB · Judging selesai 22 Jan 2027
 Hadiah track: 10.000 cUSDT, s.d. 5 pemenang.
 
-Project owner: **Vanilla** (GitHub Vanialla22 · navamulya@gmail.com ·
-wallet utama `0x1e36017ea5f1785f7969237cb5b7eb2811b79d03`) ·
+Project owner: **Vanilla** (GitHub Vanialla22) ·
 Live demo: https://ritualpay.vercel.app · Backup: https://vanialla22.github.io/ritualpay/
 
 Dokumen ini memisahkan tegas **yang sudah real** dan **roadmap**. Tidak ada klaim
