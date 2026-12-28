@@ -18,6 +18,8 @@ const USDC = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const ZERO_HANDLE = "0x" + "0".repeat(64);
 const M = 10n ** 6n;
 const LS_KEY = "ritualpay.myContract";
+const LS_ACTIVITY = "ritualpay.activity";
+const LS_PENDING = "ritualpay.pendingTx";
 
 const $ = s => document.querySelector(s);
 const short = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "—";
@@ -42,37 +44,193 @@ const usdcRead = new ethers.Contract(USDC, [
 function setStatus(html) { const el = $("#chainStatus"); if (el) el.innerHTML = html; }
 function busy(btn, on, label) {
   if (!btn) return;
-  if (on) { btn.dataset.old = btn.innerHTML; btn.disabled = true; btn.style.opacity = ".65"; btn.innerHTML = "⏳ " + label; }
-  else { btn.disabled = false; btn.style.opacity = ""; if (btn.dataset.old) btn.innerHTML = btn.dataset.old; }
+  if (on) {
+    if (!btn.dataset.old) btn.dataset.old = btn.innerHTML;
+    btn.disabled = true; btn.style.opacity = ".65"; btn.innerHTML = "⏳ " + label;
+  } else {
+    btn.disabled = false; btn.style.opacity = "";
+    if (btn.dataset.old) { btn.innerHTML = btn.dataset.old; delete btn.dataset.old; }
+  }
 }
 function errText(e) {
   const m = String(e?.shortMessage || e?.reason || e?.message || e);
   if (/user rejected|denied|4001/i.test(m)) return L("Signature rejected in wallet", "Tanda tangan ditolak di wallet");
   return m.slice(0, 220);
 }
+/* ---------- premium transaction flow popup ---------- */
+let flowTimer = null, flowStartedAt = 0, flowHideTimer = null;
+function ensureTxFlow() {
+  let el = $("#txFlow");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "txFlow"; el.className = "tx-flow"; el.setAttribute("role", "status");
+  el.setAttribute("aria-live", "polite");
+  el.innerHTML = `
+    <div class="tx-head">
+      <div class="tx-icon"><span class="tx-spinner"></span></div>
+      <div class="tx-copy">
+        <div class="tx-title"></div>
+        <div class="tx-status"></div>
+        <div class="tx-detail"></div>
+      </div>
+      <button class="tx-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="tx-steps"><span class="tx-step"></span><span class="tx-step"></span><span class="tx-step"></span><span class="tx-step"></span></div>
+    <div class="tx-labels"></div>
+    <div class="tx-meta"><span class="tx-elapsed"></span><a target="_blank" rel="noopener" hidden></a></div>`;
+  document.body.appendChild(el);
+  el.querySelector(".tx-close").addEventListener("click", () => hideTxFlow());
+  return el;
+}
+function hideTxFlow() {
+  const el = $("#txFlow"); if (el) el.classList.remove("show");
+  clearInterval(flowTimer); flowTimer = null;
+  clearTimeout(flowHideTimer); flowHideTimer = null;
+}
+function showTxFlow({ title, stage, status, detail = "", hash = null }) {
+  const el = ensureTxFlow();
+  clearTimeout(flowHideTimer); flowHideTimer = null;
+  const stageIndex = { prepare: 0, encrypt: 0, wallet: 1, pending: 2, success: 3, error: 2 }[stage] ?? 0;
+  el.className = "tx-flow show" + (stage === "success" ? " success" : stage === "error" ? " error" : "");
+  el.querySelector(".tx-close").style.display =
+    stage === "success" || stage === "error" ? "grid" : "none";
+  el.querySelector(".tx-title").textContent = title;
+  el.querySelector(".tx-status").textContent = status;
+  el.querySelector(".tx-detail").textContent = detail;
+  el.querySelector(".tx-icon").innerHTML =
+    stage === "success" ? "✓" : stage === "error" ? "!" : '<span class="tx-spinner"></span>';
+  const labels = [
+    L("Prepare", "Siapkan"), L("Wallet", "Wallet"),
+    L("Confirming", "Konfirmasi"), L("Done", "Selesai")];
+  el.querySelector(".tx-labels").innerHTML = labels.map((x, i) =>
+    `<span class="${i <= stageIndex ? "active" : ""}"></span>`).join("");
+  [...el.querySelectorAll(".tx-labels span")].forEach((x, i) => x.textContent = labels[i]);
+  [...el.querySelectorAll(".tx-step")].forEach((x, i) => {
+    x.className = "tx-step" + (i < stageIndex || stage === "success" ? " done" : i === stageIndex ? " active" : "");
+  });
+  const link = el.querySelector(".tx-meta a");
+  if (hash) {
+    link.hidden = false;
+    link.href = "https://testnet.bscscan.com/tx/" + hash;
+    link.textContent = short(hash) + " · BscScan ↗";
+  } else link.hidden = true;
+  const elapsed = el.querySelector(".tx-elapsed");
+  if (stage === "success" || stage === "error") {
+    clearInterval(flowTimer); flowTimer = null;
+    elapsed.textContent = stage === "success"
+      ? L("Confirmed on BSC testnet", "Terkonfirmasi di BSC testnet")
+      : L("No transaction was completed", "Tidak ada transaksi yang selesai");
+    if (stage === "success") flowHideTimer = setTimeout(hideTxFlow, 9000);
+  } else {
+    if (!flowTimer || !flowStartedAt) flowStartedAt = Date.now();
+    const tick = () => {
+      const s = Math.floor((Date.now() - flowStartedAt) / 1000);
+      elapsed.textContent = L(`Processing · ${s}s · keep this page open`, `Memproses · ${s} dtk · jangan tutup halaman ini`);
+    };
+    tick();
+    clearInterval(flowTimer); flowTimer = setInterval(tick, 1000);
+  }
+}
+function resetFlowClock() { flowStartedAt = Date.now(); }
+
 async function sendTx(label, btn, makeTx) {
   busy(btn, true, label);
   try {
-    toast(label + " — " + L("confirm in your wallet…", "konfirmasi di wallet…"));
+    showTxFlow({
+      title: label, stage: "wallet",
+      status: L("Confirm in your wallet", "Konfirmasi di wallet kamu"),
+      detail: L("Check the network and gas, then approve. Nothing moves until you sign.",
+                "Cek jaringan dan gas, lalu setujui. Tidak ada yang bergerak sebelum kamu tanda tangan."),
+    });
     const tx = await makeTx();
-    toast(label + " " + L("sent", "terkirim") + " " + short(tx.hash) + " — " + L("waiting…", "menunggu…"));
+    localStorage.setItem(LS_PENDING, JSON.stringify({ label, hash: tx.hash, ts: Date.now() }));
+    showTxFlow({
+      title: label, stage: "pending", hash: tx.hash,
+      status: L("Transaction submitted — waiting for confirmation",
+                "Transaksi terkirim — menunggu konfirmasi"),
+      detail: L("BSC testnet is confirming it. Do not tap the button again.",
+                "BSC testnet sedang mengonfirmasi. Jangan pencet tombolnya lagi."),
+    });
     const rc = await tx.wait();
+    localStorage.removeItem(LS_PENDING);
     if (rc.status !== 1) throw new Error(label + " reverted");
-    toast(label + " ✓ " + L("mined block", "blok") + " " + rc.blockNumber);
+    showTxFlow({
+      title: label, stage: "success", hash: tx.hash,
+      status: L("Confirmed ✓", "Terkonfirmasi ✓"),
+      detail: L(`Mined in block ${rc.blockNumber}.`, `Masuk blok ${rc.blockNumber}.`),
+    });
     addActivity(label, tx.hash, rc.blockNumber);
     return rc;
+  } catch (e) {
+    showTxFlow({
+      title: label, stage: "error",
+      status: L("Transaction not completed", "Transaksi tidak selesai"),
+      detail: errText(e),
+    });
+    throw e;
   } finally { busy(btn, false); }
 }
-function addActivity(label, hash, block) {
+
+function loadActivity() {
+  try { return JSON.parse(localStorage.getItem(LS_ACTIVITY) || "[]"); }
+  catch { return []; }
+}
+function renderActivity(item, prepend = true) {
   const box = $("#liveActivity"); if (!box) return;
-  const d = document.createElement("div"); d.className = "act";
+  if (box.querySelector(`[data-hash="${item.hash}"]`)) return;
+  const d = document.createElement("div"); d.className = "act"; d.dataset.hash = item.hash;
   d.innerHTML = `<div class="ic ok">✓</div><div><b></b><span><a target="_blank" rel="noopener"></a></span></div><time></time>`;
-  d.querySelector("b").textContent = label;
+  d.querySelector("b").textContent = item.label;
   const a = d.querySelector("a");
-  a.href = "https://testnet.bscscan.com/tx/" + hash;
-  a.textContent = hash.slice(0, 10) + "…" + hash.slice(-4) + " ↗";
-  d.querySelector("time").textContent = "#" + block;
-  box.prepend(d);
+  a.href = "https://testnet.bscscan.com/tx/" + item.hash;
+  a.textContent = item.hash.slice(0, 10) + "…" + item.hash.slice(-4) + " ↗";
+  d.querySelector("time").textContent = "#" + item.block;
+  if (prepend) box.prepend(d); else box.appendChild(d);
+}
+function addActivity(label, hash, block) {
+  const items = loadActivity().filter(x => x.hash !== hash);
+  items.unshift({ label, hash, block, ts: Date.now() });
+  localStorage.setItem(LS_ACTIVITY, JSON.stringify(items.slice(0, 20)));
+  renderActivity(items[0], true);
+}
+async function recoverPendingTx() {
+  let pending;
+  try { pending = JSON.parse(localStorage.getItem(LS_PENDING) || "null"); } catch { pending = null; }
+  if (!pending?.hash) return;
+  resetFlowClock();
+  showTxFlow({
+    title: pending.label || L("Transaction", "Transaksi"), stage: "pending", hash: pending.hash,
+    status: L("Recovered pending transaction — checking confirmation",
+              "Transaksi pending ditemukan — mengecek konfirmasi"),
+    detail: L("You restarted the page, so RitualPay picked the transaction back up from this device.",
+              "Kamu me-restart halaman, jadi RitualPay mengambil lagi transaksinya dari perangkat ini."),
+  });
+  for (let i = 0; i < 90; i++) {
+    try {
+      const rc = await readProvider.getTransactionReceipt(pending.hash);
+      if (rc) {
+        localStorage.removeItem(LS_PENDING);
+        if (rc.status === 1) {
+          showTxFlow({
+            title: pending.label, stage: "success", hash: pending.hash,
+            status: L("Confirmed ✓", "Terkonfirmasi ✓"),
+            detail: L(`Mined in block ${rc.blockNumber}.`, `Masuk blok ${rc.blockNumber}.`),
+          });
+          addActivity(pending.label, pending.hash, rc.blockNumber);
+          refreshReads();
+        } else {
+          showTxFlow({
+            title: pending.label, stage: "error", hash: pending.hash,
+            status: L("Transaction reverted", "Transaksi revert"),
+            detail: L(`It was mined in block ${rc.blockNumber} but did not succeed.`,
+                      `Masuk blok ${rc.blockNumber}, tapi tidak berhasil.`),
+          });
+        }
+        return;
+      }
+    } catch { /* RPC hiccup: keep checking */ }
+    await new Promise(r => setTimeout(r, 4000));
+  }
 }
 
 /* ---------- live reads (no wallet needed) ---------- */
@@ -171,11 +329,26 @@ function getSdk() {
   }));
   return sdk;
 }
-async function encryptValue(value, contractAddress) {
-  toast(L("Encrypting with Zama FHE (relayer)…", "Mengenkripsi pakai Zama FHE (relayer)…"));
-  const { encryptedValues, inputProof } = await getSdk().encrypt({
-    values: [{ value, type: "euint64" }], contractAddress, userAddress: account });
-  return { handle: ethers.hexlify(encryptedValues[0]), proof: ethers.hexlify(inputProof) };
+async function encryptValue(value, contractAddress, title) {
+  resetFlowClock();
+  showTxFlow({
+    title, stage: "encrypt",
+    status: L("Encrypting with Zama FHE…", "Mengenkripsi pakai Zama FHE…"),
+    detail: L("The amount is encrypted before it reaches the chain. This can take a little while on mobile.",
+              "Nominal dienkripsi sebelum sampai ke chain. Di HP ini bisa makan waktu sebentar."),
+  });
+  try {
+    const { encryptedValues, inputProof } = await getSdk().encrypt({
+      values: [{ value, type: "euint64" }], contractAddress, userAddress: account });
+    return { handle: ethers.hexlify(encryptedValues[0]), proof: ethers.hexlify(inputProof) };
+  } catch (e) {
+    showTxFlow({
+      title, stage: "error",
+      status: L("Encryption did not finish", "Enkripsi tidak selesai"),
+      detail: errText(e),
+    });
+    throw e;
+  }
 }
 const parseAmt = v => {
   const n = String(v).trim().replace(",", ".");
@@ -186,6 +359,7 @@ const parseAmt = v => {
 /* ---------- writes (user wallet signs everything) ---------- */
 async function deployMine(btn) {
   if (!await requireWallet(btn)) return;
+  resetFlowClock();
   try {
     const factory = new ethers.ContractFactory(RITUALPAY_ABI, RITUALPAY_BYTECODE, signer);
     let deployed;
@@ -210,6 +384,7 @@ async function fundWrap(btn) {
     "function wrap(address,uint256) returns(bytes32)",
     "function setOperator(address,uint48)",
     "function isOperator(address,address) view returns(bool)"], signer);
+  resetFlowClock();
   try {
     if ((await usdc.balanceOf(account)) < amt)
       await sendTx(L("Mint USDCMock (free)", "Mint USDCMock (gratis)"), btn, () => usdc.mint(account, amt));
@@ -228,17 +403,19 @@ async function setCap(btn) {
   if (!await requireWallet(btn)) return;
   const amt = parseAmt($("#capAmt")?.value || "");
   if (!amt || amt === 0n) return toast(L("Enter the salary cap", "Isi batas gaji"));
+  const label = L("Set encrypted cap", "Pasang batas terenkripsi");
+  busy(btn, true, label);
   try {
     const { employer } = await refreshReads();
     if (account.toLowerCase() !== employer.toLowerCase())
       return toast(L("Only the employer can set the cap — deploy your own contract first.",
                      "Hanya employer yang bisa pasang batas — deploy kontrakmu dulu."));
-    const enc = await encryptValue(amt, activeContract());
+    const enc = await encryptValue(amt, activeContract(), label);
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
-    await sendTx(L("Set encrypted cap", "Pasang batas terenkripsi"), btn,
-      () => r.setSalaryCap(enc.handle, enc.proof));
+    await sendTx(label, btn, () => r.setSalaryCap(enc.handle, enc.proof));
     await refreshReads();
   } catch (e) { toast(errText(e)); }
+  finally { busy(btn, false); }
 }
 async function pay(btn) {
   if (!await requireWallet(btn)) return;
@@ -246,6 +423,8 @@ async function pay(btn) {
   const amt = parseAmt($("#payAmt").value);
   if (!ethers.isAddress(to)) return toast(L("Agent address must be 0x… (42 chars)", "Alamat agen harus 0x… (42 karakter)"));
   if (!amt || amt === 0n) return toast(L("Enter the salary amount", "Isi nominal gaji"));
+  const label = L("Pay agent (encrypted)", "Bayar agen (terenkripsi)");
+  busy(btn, true, label);
   try {
     const { employer, capHandle } = await refreshReads();
     if (account.toLowerCase() !== employer.toLowerCase())
@@ -253,20 +432,21 @@ async function pay(btn) {
                      "Hanya employer yang bisa bayar dari kontrak ini — deploy milikmu dulu (langkah 1)."));
     if (capHandle === ZERO_HANDLE)
       return toast(L("Set the encrypted salary cap first (step 3).", "Pasang batas gaji terenkripsi dulu (langkah 3)."));
-    const enc = await encryptValue(amt, activeContract());
+    const enc = await encryptValue(amt, activeContract(), label);
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
-    await sendTx(L("Pay agent (encrypted)", "Bayar agen (terenkripsi)"), btn,
-      () => r.pay(to, enc.handle, enc.proof));
+    await sendTx(label, btn, () => r.pay(to, enc.handle, enc.proof));
     toast(L("Settled. Amount stays encrypted — over-cap settles as 0.",
             "Selesai. Nominal tetap terenkripsi — lewat batas jadi 0."));
     await refreshReads();
   } catch (e) { toast(errText(e)); }
+  finally { busy(btn, false); }
 }
 async function grantAuditor(btn) {
   if (!await requireWallet(btn)) return;
   const agent = $("#audAgent")?.value.trim(), auditor = $("#audAddr")?.value.trim();
   if (!ethers.isAddress(agent || "") || !ethers.isAddress(auditor || ""))
     return toast(L("Fill agent + auditor addresses (0x…)", "Isi alamat agen + auditor (0x…)"));
+  resetFlowClock();
   try {
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
     await sendTx(L("Grant auditor", "Beri izin auditor"), btn, () => r.grantAuditor(agent, auditor));
@@ -293,7 +473,14 @@ async function decryptMine(btn) {
     if (!inputs.length)
       return toast(L("No confidential balance/total for this wallet yet — nothing to decrypt.",
                      "Belum ada saldo/total rahasia untuk wallet ini — tidak ada yang didekripsi."));
-    toast(L("Sign the decrypt permission in your wallet…", "Tanda tangani izin dekripsi di wallet…"));
+    resetFlowClock();
+    showTxFlow({
+      title: L("Decrypt balance", "Dekripsi saldo"), stage: "wallet",
+      status: L("Sign the decrypt permission in your wallet",
+                "Tanda tangani izin dekripsi di wallet kamu"),
+      detail: L("Signature only — no gas. After you sign, the Zama relayer decrypts for you alone; keep this page open until it finishes.",
+                "Tanda tangan saja — tanpa gas. Setelah tanda tangan, relayer Zama mendekripsi untukmu saja; jangan tutup halaman ini sampai selesai."),
+    });
     const clear = await getSdk().decryption.decryptValues(inputs);
     const bal = balHandle !== ZERO_HANDLE ? clear[balHandle] : undefined;
     const tot = totalHandle !== ZERO_HANDLE ? clear[totalHandle] : undefined;
@@ -302,10 +489,22 @@ async function decryptMine(btn) {
     $("#balanceSub").textContent =
       (tot !== undefined ? `totalPaid ${fmt6(BigInt(tot))} cUSDCMock · ` : "") +
       L("decrypted for you only · auto-hides in 10s", "didekripsi untukmu saja · sembunyi 10 dtk");
+    showTxFlow({
+      title: L("Decrypt balance", "Dekripsi saldo"), stage: "success",
+      status: L("Decrypted ✓ only you see this", "Terdekripsi ✓ hanya kamu yang lihat"),
+      detail: L("The balance auto-hides in 10 seconds.", "Saldo sembunyi otomatis dalam 10 detik."),
+    });
     toast(L("Decrypted ✓ only you see this", "Terdekripsi ✓ hanya kamu yang lihat"));
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => { hideBalance(); toast(L("Balance hidden again 🔒", "Saldo disembunyikan lagi 🔒")); }, 10000);
-  } catch (e) { toast(L("Decrypt failed: ", "Dekripsi gagal: ") + errText(e)); }
+  } catch (e) {
+    showTxFlow({
+      title: L("Decrypt balance", "Dekripsi saldo"), stage: "error",
+      status: L("Decrypt did not finish", "Dekripsi tidak selesai"),
+      detail: errText(e),
+    });
+    toast(L("Decrypt failed: ", "Dekripsi gagal: ") + errText(e));
+  }
   finally { busy(btn, false); }
 }
 async function lookupAgent(btn) {
@@ -347,7 +546,9 @@ function wire() {
     revealed = $("#balanceAmt").textContent !== "••••••";
   });
   $("#refreshBtn")?.addEventListener("click", () => refreshReads(true));
+  loadActivity().forEach(item => renderActivity(item, false));
   refreshReads();
+  recoverPendingTx();
   // Silent reconnect if wallet already authorized this site.
   const inj = pickInjected();
   if (inj) inj.request({ method: "eth_accounts" }).then(async accs => {
