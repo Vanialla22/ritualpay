@@ -20,14 +20,22 @@ const USDC = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const CUSDC = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 
 const provider = new ethers.JsonRpcProvider(RPC);
-const wallet = new ethers.Wallet(readFileSync(KEY_FILE, "utf8").trim(), provider);
-const artifact = JSON.parse(readFileSync(new URL("../artifacts/contracts/RitualPay.sol/RitualPay.json", import.meta.url), "utf8"));
-const ritual = new ethers.Contract(RITUAL, artifact.abi, wallet);
+const artifact = JSON.parse(readFileSync(new URL("./ritualpay-abi.json", import.meta.url), "utf8"));
+const ritualRead = new ethers.Contract(RITUAL, artifact.abi, provider);
+let _wallet = null, _ritual = null;
+function wallet() { // lazy: key only read when a paying tool runs
+  if (!_wallet) {
+    _wallet = new ethers.Wallet(readFileSync(KEY_FILE, "utf8").trim(), provider);
+    _ritual = new ethers.Contract(RITUAL, artifact.abi, _wallet);
+  }
+  return _wallet;
+}
+function ritual() { wallet(); return _ritual; }
 let sdk = null;
 function getSdk() {
   if (!sdk) sdk = new ZamaSDK(createConfig({
     chains: [{ ...bscTestnet, network: RPC }],
-    provider, signer: wallet,
+    provider, signer: wallet(),
     relayers: { [bscTestnet.id]: node() },
   }));
   return sdk;
@@ -35,7 +43,7 @@ function getSdk() {
 async function encrypt(amounts) {
   const { encryptedValues, inputProof } = await getSdk().encrypt({
     values: amounts.map(v => ({ value: BigInt(Math.round(v * 1e6)), type: "euint64" })),
-    contractAddress: RITUAL, userAddress: wallet.address,
+    contractAddress: RITUAL, userAddress: wallet().address,
   });
   return { handles: encryptedValues.map(h => ethers.hexlify(h)), proof: ethers.hexlify(inputProof) };
 }
@@ -62,14 +70,15 @@ const TOOLS = [
 ];
 async function callTool(name, args = {}) {
   if (name === "ritualpay_status") {
-    return { contract: RITUAL, employer: wallet.address, chainId: 97,
-      paymentCount: (await ritual.paymentCount()).toString(),
-      tBNB: ethers.formatEther(await provider.getBalance(wallet.address)) };
+    const employer = await ritualRead.employer();
+    return { contract: RITUAL, employer, chainId: 97,
+      paymentCount: (await ritualRead.paymentCount()).toString(),
+      tBNB: ethers.formatEther(await provider.getBalance(employer)) };
   }
   if (name === "ritualpay_pay_agent") {
     checkRow(args.address, args.amount);
     const enc = await encrypt([args.amount]);
-    const tx = await ritual.pay(args.address, enc.handles[0], enc.proof, { gasLimit: 1_200_000n });
+    const tx = await ritual().pay(args.address, enc.handles[0], enc.proof, { gasLimit: 1_200_000n });
     const rc = await tx.wait();
     return { tx: tx.hash, status: rc.status, block: rc.blockNumber,
       note: "Amount encrypted; over-cap settles 0" };
@@ -79,7 +88,7 @@ async function callTool(name, args = {}) {
     if (rows.length < 2 || rows.length > 5) throw new Error("Multi pay needs 2-5 agents");
     rows.forEach(r => checkRow(r.address, r.amount));
     const enc = await encrypt(rows.map(r => r.amount));
-    const tx = await ritual.payBatch(rows.map(r => r.address), enc.handles, enc.proof,
+    const tx = await ritual().payBatch(rows.map(r => r.address), enc.handles, enc.proof,
       { gasLimit: BigInt(700_000 + rows.length * 800_000) });
     const rc = await tx.wait();
     return { tx: tx.hash, status: rc.status, block: rc.blockNumber, agents: rows.length,
@@ -87,13 +96,13 @@ async function callTool(name, args = {}) {
   }
   if (name === "ritualpay_mint_wrap") {
     const amt = BigInt(Math.round((args.amount || 1000) * 1e6));
-    const usdc = new ethers.Contract(USDC, ["function mint(address,uint256)","function approve(address,uint256) returns(bool)"], wallet);
-    const cusdc = new ethers.Contract(CUSDC, ["function wrap(address,uint256) returns(bytes32)","function isOperator(address,address) view returns(bool)","function setOperator(address,uint48)"], wallet);
+    const usdc = new ethers.Contract(USDC, ["function mint(address,uint256)","function approve(address,uint256) returns(bool)"], wallet());
+    const cusdc = new ethers.Contract(CUSDC, ["function wrap(address,uint256) returns(bytes32)","function isOperator(address,address) view returns(bool)","function setOperator(address,uint48)"], wallet());
     const txs = {};
-    txs.mint = (await (await usdc.mint(wallet.address, amt, { gasLimit: 120_000n })).wait()).hash;
+    txs.mint = (await (await usdc.mint(wallet().address, amt, { gasLimit: 120_000n })).wait()).hash;
     txs.approve = (await (await usdc.approve(CUSDC, amt, { gasLimit: 100_000n })).wait()).hash;
-    txs.wrap = (await (await cusdc.wrap(wallet.address, amt, { gasLimit: 650_000n })).wait()).hash;
-    if (!(await cusdc.isOperator(wallet.address, RITUAL))) {
+    txs.wrap = (await (await cusdc.wrap(wallet().address, amt, { gasLimit: 650_000n })).wait()).hash;
+    if (!(await cusdc.isOperator(wallet().address, RITUAL))) {
       const until = Math.floor(Date.now() / 1000) + 7 * 86400;
       txs.setOperator = (await (await cusdc.setOperator(RITUAL, until, { gasLimit: 120_000n })).wait()).hash;
     }
@@ -102,7 +111,7 @@ async function callTool(name, args = {}) {
   if (name === "ritualpay_set_cap") {
     if (!(Number(args.amount) > 0)) throw new Error("Cap must be > 0");
     const enc = await encrypt([args.amount]);
-    const tx = await ritual.setSalaryCap(enc.handles[0], enc.proof, { gasLimit: 1_100_000n });
+    const tx = await ritual().setSalaryCap(enc.handles[0], enc.proof, { gasLimit: 1_100_000n });
     const rc = await tx.wait();
     return { tx: tx.hash, status: rc.status, note: "Cap encrypted on-chain" };
   }

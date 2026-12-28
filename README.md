@@ -116,7 +116,11 @@ Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
 - Terbukti live 29 Des 2026: multi pay via MCP 1+1 ke AGENT-01 + TESTER,
   satu tx status 1:
   https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373f41f36286dd42e5fe
-- Jalanin: `node mcp/ritualpay-mcp.mjs` lalu sambungkan client MCP favoritmu.
+- Jalanin: `npm install --legacy-peer-deps && node mcp/ritualpay-mcp.mjs`
+  lalu sambungkan client MCP favoritmu. ABI ikut ter-commit
+  (`mcp/ritualpay-abi.json`), tidak perlu compile. Tanpa key pun
+  `tools/list` + `ritualpay_status` jalan; key baru dibaca saat tool
+  bayar dipanggil, employer dibaca dari kontrak.
 
 ## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
 
