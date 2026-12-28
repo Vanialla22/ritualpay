@@ -26,5 +26,11 @@ console.log("rows after delete", await page.locator("#batchRows .batch-row").cou
 await page.locator("#batchRows").scrollIntoViewIfNeeded();
 await page.waitForTimeout(400);
 await page.screenshot({ path: "frontend/screenshots/batch-rows-mobile.png" });
+await page.evaluate(()=>{const r=document.querySelectorAll("#batchRows .batch-row");r[1].querySelector(".batch-addr").value="";r[1].querySelector(".batch-amt").value="";r[2].remove();r[3].remove();r[0].querySelector(".batch-amt").value="100";});
+await page.click("#batchBtn"); await page.waitForTimeout(6000);
+console.log("toast", await page.textContent("#toast"));
+await page.screenshot({ path: "frontend/screenshots/batch-single-toast.png" });
+await page.click("#toast .toast-action"); await page.waitForTimeout(800);
+console.log("paySelect", await page.inputValue("#paySelect"), "payAddr", await page.inputValue("#payAddr"), "payAmt", await page.inputValue("#payAmt"));
 console.log("errors", errors.length?errors:"none");
 await browser.close();

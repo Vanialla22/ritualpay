@@ -26,6 +26,7 @@ const short = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "—";
 const lang = () => document.documentElement.lang === "id" ? "id" : "en";
 const L = (en, id) => lang() === "id" ? id : en;
 const toast = m => window.RP ? window.RP.toast(m) : console.log(m);
+const toastAction = (m, label, fn) => window.RP?.toastAction ? window.RP.toastAction(m, label, fn) : toast(m);
 const fmt6 = v => (Number(v) / 1e6).toLocaleString(lang() === "id" ? "id-ID" : "en-US",
   { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 
@@ -553,8 +554,8 @@ async function pay(btn) {
   const amt = parseAmt($("#payAmt").value);
   if (!ethers.isAddress(to)) {
     window.RP?.go("agents");
-    toast(L("Choose an agent first — you'll return to Step 4 automatically",
-            "Pilih agen dulu bro — nanti balik otomatis ke Step 4"));
+    toast(L("Choose an agent first — you'll return to Step 4a automatically",
+            "Pilih agen dulu bro — nanti balik otomatis ke Step 4a"));
     setTimeout(() => $("#lookupSelect")?.focus(), 350);
     return;
   }
@@ -615,6 +616,23 @@ async function batchPay(btn) {
     addr: r.querySelector(".batch-addr").value.trim(),
     amtStr: r.querySelector(".batch-amt").value.trim(),
   })).filter(r => r.addr || r.amtStr);
+  if (filled.length === 1) {
+    const one = filled[0];
+    return toastAction(
+      L("Multi pay needs at least 2 agents. Paying just one? Use Step 4a.",
+        "Multi pay minimal 2 agen. Cuma bayar satu? Pakai Langkah 4a."),
+      L("Go to Step 4a →", "Ke Langkah 4a →"),
+      () => {
+        const sel = $("#paySelect");
+        if (sel && one.addr) {
+          sel.value = "custom"; sel.dispatchEvent(new Event("change"));
+          const pa = $("#payAddr"); if (pa) pa.value = one.addr;
+          const pm = $("#payAmt"); if (pm && one.amtStr) pm.value = one.amtStr;
+        }
+        $("#execBtn")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        $("#payAmt")?.focus();
+      });
+  }
   if (filled.length < 2 || filled.length > 5)
     return toast(L("Multi pay needs 2-5 agents — fill address + amount per row",
                    "Multi pay butuh 2-5 agen — isi alamat + nominal tiap baris"));

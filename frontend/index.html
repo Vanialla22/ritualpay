@@ -226,7 +226,9 @@ footer b{color:var(--yellow)}
   border:1px solid var(--line2);border-left:4px solid var(--yellow);padding:14px 20px;border-radius:14px;
   font-size:14px;font-weight:650;opacity:0;pointer-events:none;transition:all .25s;z-index:90;max-width:92vw;
   box-shadow:var(--shadow);text-align:center}
-#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast .toast-action{display:block;margin:10px auto 0;background:linear-gradient(135deg,#ffe94d,var(--yellow2));color:var(--ink);
+  border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:900;cursor:pointer}
 /* premium transaction flow card */
 .tx-flow{position:fixed;right:24px;bottom:24px;width:min(390px,calc(100vw - 28px));z-index:80;
   background:linear-gradient(180deg,#1d1d16,#10100d);border:1px solid rgba(255,217,0,.42);border-radius:22px;
@@ -532,7 +534,7 @@ footer b{color:var(--yellow)}
         <div class="field"><label data-en="Step 3 — encrypted salary cap (cUSDCMock)" data-id="Langkah 3 — batas gaji terenkripsi (cUSDCMock)">Step 3 — encrypted salary cap (cUSDCMock)</label>
           <input id="capAmt" type="number" min="0" step="any" placeholder="500">
           <button class="cta" id="capBtn"><span data-en="Encrypt & set cap" data-id="Enkripsi & pasang batas">Encrypt &amp; set cap</span> →</button></div>
-        <div class="field"><label data-en="Step 4 — pay agent" data-id="Langkah 4 — bayar agen">Step 4 — pay agent</label></div>
+        <div class="field"><label data-en="Step 4a — pay one agent" data-id="Langkah 4a — bayar satu agen">Step 4a — pay one agent</label></div>
 <div class="field"><label data-en="Agent address" data-id="Alamat agen">Agent address</label>
           <select id="paySelect" aria-label="Pay agent">
             <option value="0xAA2790d9daA0b0BdAf748faB24aC34F315Dc0833">VANILLA.AI · AgentRitual #0 · 0xAA27…8333</option>
@@ -641,6 +643,11 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let lang="en", toastTimer=null;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200);}
+function toastAction(msg,label,onClick){const t=$("#toast");t.textContent=msg;
+  const b=document.createElement("button");b.className="toast-action";b.textContent=label;
+  b.addEventListener("click",()=>{t.classList.remove("show");onClick();});
+  t.appendChild(b);t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),7000);}
 const T={
   copied:{en:"Address copied ✓",id:"Alamat disalin ✓"},
   live:{en:n=>`Live from BSC testnet: ${n} payments settled ✓`,id:n=>`Live dari BSC testnet: ${n} pembayaran selesai ✓`},
@@ -671,7 +678,7 @@ $$("[data-copy]").forEach(b=>b.onclick=async()=>{
   const old=b.innerHTML;b.innerHTML="✓";toast(T.copied[lang]);
   setTimeout(()=>b.innerHTML=old,1400);});
 $("#bellBtn").onclick=()=>toast(T.noNotif[lang]);
-window.RP={toast,get lang(){return lang;},go};
+window.RP={toast,toastAction,get lang(){return lang;},go};
 </script>
 <script>
 /* Light live read; heavy Zama SDK bundle (6.4MB WASM) lazy-loads on first wallet action */
@@ -740,7 +747,7 @@ async function checkAgentRitual(addr){
 function agentToast(select){
   toast(select.value==="custom"
     ?(lang==="id"?"Isi alamat custom":"Enter a custom address")
-    :"✓ "+select.options[select.selectedIndex].text+(lang==="id"?" — siap di Step 4":" — ready in Step 4"));
+    :"✓ "+select.options[select.selectedIndex].text+(lang==="id"?" — siap di Step 4a":" — ready in Step 4a"));
 }
 let agentPickReturn=false,agentReturnTimer=null;
 const validAddr=a=>/^0x[0-9a-fA-F]{40}$/.test(a||"");
@@ -751,7 +758,7 @@ function maybeReturnToPayroll(custom=false){
     agentPickReturn=false;
     lookupSelect.closest(".field")?.classList.remove("attention");
     go("payroll");
-    toast(lang==="id"?"Agen kepilih ✓ lanjut Step 4, isi gaji":"Agent selected ✓ back to Step 4, enter the salary");
+    toast(lang==="id"?"Agen kepilih ✓ lanjut Step 4a, isi gaji":"Agent selected ✓ back to Step 4a, enter the salary");
     setTimeout(()=>document.querySelector("#payAmt")?.focus(),350);
   };
   if(custom)agentReturnTimer=setTimeout(goBack,650);else goBack();
@@ -776,7 +783,7 @@ document.addEventListener("click",e=>{
     go("agents");
     const field=lookupSelect.closest(".field");
     field?.classList.remove("attention");void field?.offsetWidth;field?.classList.add("attention");
-    toast(lang==="id"?"Pilih agen dulu bro — nanti balik otomatis ke Step 4":"Choose an agent first — you'll return to Step 4 automatically");
+    toast(lang==="id"?"Pilih agen dulu bro — nanti balik otomatis ke Step 4a":"Choose an agent first — you'll return to Step 4a automatically");
     setTimeout(()=>(lookupSelect.value==="custom"?lookupAddr:lookupSelect).focus(),350);
     return;
   }
