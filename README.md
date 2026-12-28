@@ -91,8 +91,11 @@ Yang publik hanya alamat dan timing; nominal, cap, total, dan saldo terenkripsi.
   tersimpan (nama, jadwal, cap per agen).
 - **Batch lebih besar** dari 5 agen (perlu ukur batas HCU FHE per tx) dan
   payslip terenkripsi yang bisa dibagikan agen ke pihak ketiga.
-- **Integrasi Agent ID resmi Binance** sebagai sumber identitas agen
-  (sekarang identitas dibaca dari NFT AgentRitual mainnet).
+- **Integrasi Agent ID resmi Binance (BAW)** sebagai sumber identitas agen —
+  roadmap saja untuk sekarang: BAW/Agent ID tidak punya testnet, sedangkan
+  RitualPay demo ini BSC testnet, jadi gate Agent ID baru masuk akal saat
+  mainnet. Sementara identitas dibaca read-only dari NFT AgentRitual mainnet
+  (badge di frontend, bukan gate).
 
 ## Struktur repo
 
