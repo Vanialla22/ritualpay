@@ -83,8 +83,9 @@ async function callTool(name, args = {}) {
 }
 const send = obj => process.stdout.write(JSON.stringify(obj) + "\n");
 const rl = createInterface({ input: process.stdin });
-rl.on("close", () => setTimeout(() => process.exit(0), 500));
-rl.on("line", async line => {
+let pending = 0;
+rl.on("close", () => { const t = setInterval(() => { if (!pending) { clearInterval(t); process.exit(0); } }, 200); });
+rl.on("line", async line => { pending++; try {
   if (!line.trim()) return;
   let req; try { req = JSON.parse(line); } catch { return; }
   const { id, method, params } = req;
@@ -103,4 +104,4 @@ rl.on("line", async line => {
     if (id !== undefined) send({ jsonrpc: "2.0", id, result: {
       isError: true, content: [{ type: "text", text: String(e.message || e) }] } });
   }
-});
+} finally { pending--; } });
