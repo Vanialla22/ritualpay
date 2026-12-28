@@ -77,7 +77,8 @@ function ensureTxFlow() {
     </div>
     <div class="tx-steps"><span class="tx-step"></span><span class="tx-step"></span><span class="tx-step"></span><span class="tx-step"></span></div>
     <div class="tx-labels"></div>
-    <div class="tx-meta"><span class="tx-elapsed"></span><a target="_blank" rel="noopener" hidden></a></div>`;
+    <div class="tx-meta"><span class="tx-elapsed"></span><a target="_blank" rel="noopener" hidden></a></div>
+    <button class="tx-action" type="button" hidden></button>`;
   document.body.appendChild(el);
   el.querySelector(".tx-close").addEventListener("click", () => hideTxFlow());
   return el;
@@ -87,7 +88,21 @@ function hideTxFlow() {
   clearInterval(flowTimer); flowTimer = null;
   clearTimeout(flowHideTimer); flowHideTimer = null;
 }
-function showTxFlow({ title, stage, status, detail = "", hash = null }) {
+function timeoutMs(key, def) {
+  try {
+    const v = JSON.parse(localStorage.getItem("ritualpay.timeouts") || "{}")[key];
+    return Number(v) > 0 ? Number(v) : def;
+  } catch { return def; }
+}
+function raceTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(message), { code: "RP_TIMEOUT" })), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+const isTimeout = e => e?.code === "RP_TIMEOUT";
+function showTxFlow({ title, stage, status, detail = "", hash = null, actionLabel = null, onAction = null }) {
   const el = ensureTxFlow();
   clearTimeout(flowHideTimer); flowHideTimer = null;
   const stageIndex = { prepare: 0, encrypt: 0, wallet: 1, pending: 2, success: 3, error: 2 }[stage] ?? 0;
@@ -114,6 +129,13 @@ function showTxFlow({ title, stage, status, detail = "", hash = null }) {
     link.href = "https://testnet.bscscan.com/tx/" + hash;
     link.textContent = short(hash) + " · BscScan ↗";
   } else link.hidden = true;
+  const action = el.querySelector(".tx-action");
+  if (actionLabel && onAction) {
+    action.hidden = false;
+    action.textContent = actionLabel;
+    action.onclick = () => { action.disabled = true; action.textContent = "⏳"; onAction(); };
+  } else { action.hidden = true; action.onclick = null; }
+  action.disabled = false;
   const elapsed = el.querySelector(".tx-elapsed");
   if (stage === "success" || stage === "error") {
     clearInterval(flowTimer); flowTimer = null;
@@ -137,7 +159,6 @@ function resetFlowClock() { flowStartedAt = Date.now(); }
 // FHE calls in some mobile wallets (observed OKX, 181s stuck at Wallet).
 async function sendTx(label, btn, makeTx) {
   busy(btn, true, label);
-  let walletTimer = null;
   try {
     showTxFlow({
       title: label, stage: "wallet",
@@ -145,14 +166,35 @@ async function sendTx(label, btn, makeTx) {
       detail: L("Check the network and gas, then approve. Nothing moves until you sign.",
                 "Cek jaringan dan gas, lalu setujui. Tidak ada yang bergerak sebelum kamu tanda tangan."),
     });
-    walletTimer = setTimeout(() => showTxFlow({
-      title: label, stage: "wallet",
-      status: L("Wallet has not responded yet", "Wallet belum merespons"),
-      detail: L("Look for a hidden wallet confirmation sheet. If there is none, no transaction was sent yet (no hash) — refresh the page and try again. Do not approve twice.",
-                "Cari popup konfirmasi wallet yang tersembunyi. Kalau tidak ada, transaksi belum terkirim (belum ada hash) — refresh halaman dan coba lagi. Jangan approve dobel."),
-    }), 45000);
-    const tx = await makeTx();
-    clearTimeout(walletTimer);
+    const makePromise = Promise.resolve().then(makeTx);
+    let tx;
+    try {
+      tx = await raceTimeout(makePromise, timeoutMs("wallet", 60000),
+        L("Wallet timed out after 60s", "Wallet timeout setelah 60 detik"));
+    } catch (e) {
+      if (isTimeout(e)) {
+        // If the abandoned wallet request later broadcasts, record it so it
+        // is never a silent duplicate.
+        makePromise.then(async lateTx => {
+          localStorage.setItem(LS_PENDING, JSON.stringify({ label, hash: lateTx.hash, ts: Date.now() }));
+          toast(L("Late wallet transaction sent — check Activity before retrying",
+                  "Transaksi wallet yang terlambat terkirim — cek Activity sebelum coba lagi"));
+          const rc = await lateTx.wait();
+          if (rc.status === 1) addActivity(label, lateTx.hash, rc.blockNumber);
+          const p = JSON.parse(localStorage.getItem(LS_PENDING) || "null");
+          if (p?.hash === lateTx.hash) localStorage.removeItem(LS_PENDING);
+        }).catch(() => {});
+        showTxFlow({
+          title: label, stage: "error",
+          status: L("Wallet timed out — try again", "Wallet timeout — coba lagi"),
+          detail: L("No hash yet, so nothing was sent from this attempt. If a wallet popup from this attempt appears later, reject it so you do not pay twice.",
+                    "Belum ada hash, jadi percobaan ini belum mengirim apa-apa. Kalau popup wallet dari percobaan ini muncul belakangan, tolak saja biar tidak bayar dobel."),
+          actionLabel: L("Try again", "Coba lagi"),
+          onAction: () => btn?.click(),
+        });
+      }
+      throw e;
+    }
     localStorage.setItem(LS_PENDING, JSON.stringify({ label, hash: tx.hash, ts: Date.now() }));
     showTxFlow({
       title: label, stage: "pending", hash: tx.hash,
@@ -161,7 +203,31 @@ async function sendTx(label, btn, makeTx) {
       detail: L("BSC testnet is confirming it. Do not tap the button again.",
                 "BSC testnet sedang mengonfirmasi. Jangan pencet tombolnya lagi."),
     });
-    const rc = await tx.wait();
+    const waitPromise = tx.wait();
+    const showStillPending = () => showTxFlow({
+      title: label, stage: "pending", hash: tx.hash,
+      status: L("Still confirming — do not resend", "Masih konfirmasi — jangan kirim ulang"),
+      detail: L("This transaction is already on its way. Checking again is safe; sending again could pay twice.",
+                "Transaksi ini sudah jalan. Cek lagi aman; kirim ulang bisa bayar dobel."),
+      actionLabel: L("Check again", "Cek lagi"),
+      onAction: async () => {
+        const receipt = await readProvider.getTransactionReceipt(tx.hash).catch(() => null);
+        toast(receipt
+          ? L("Confirmed in block ", "Terkonfirmasi di blok ") + receipt.blockNumber
+          : L("Still pending on BSC testnet…", "Masih pending di BSC testnet…"));
+        if (!receipt) showStillPending();
+      },
+    });
+    let rc;
+    while (true) {
+      try {
+        rc = await raceTimeout(waitPromise, timeoutMs("pending", 120000), "pending-timeout");
+        break;
+      } catch (e) {
+        if (!isTimeout(e)) throw e;
+        showStillPending();
+      }
+    }
     localStorage.removeItem(LS_PENDING);
     if (rc.status !== 1) throw new Error(label + " reverted");
     showTxFlow({
@@ -172,13 +238,15 @@ async function sendTx(label, btn, makeTx) {
     addActivity(label, tx.hash, rc.blockNumber);
     return rc;
   } catch (e) {
-    showTxFlow({
+    if (!isTimeout(e)) showTxFlow({
       title: label, stage: "error",
       status: L("Transaction not completed", "Transaksi tidak selesai"),
       detail: errText(e),
+      actionLabel: L("Try again", "Coba lagi"),
+      onAction: () => btn?.click(),
     });
     throw e;
-  } finally { clearTimeout(walletTimer); busy(btn, false); }
+  } finally { busy(btn, false); }
 }
 
 function loadActivity() {
@@ -339,7 +407,7 @@ function getSdk() {
   }));
   return sdk;
 }
-async function encryptValue(value, contractAddress, title) {
+async function encryptValue(value, contractAddress, title, btn) {
   resetFlowClock();
   showTxFlow({
     title, stage: "encrypt",
@@ -348,14 +416,20 @@ async function encryptValue(value, contractAddress, title) {
               "Nominal dienkripsi sebelum sampai ke chain. Di HP ini bisa makan waktu sebentar."),
   });
   try {
-    const { encryptedValues, inputProof } = await getSdk().encrypt({
-      values: [{ value, type: "euint64" }], contractAddress, userAddress: account });
+    const { encryptedValues, inputProof } = await raceTimeout(getSdk().encrypt({
+      values: [{ value, type: "euint64" }], contractAddress, userAddress: account }),
+      timeoutMs("encrypt", 120000),
+      L("Encryption timed out after 120s", "Enkripsi timeout setelah 120 detik"));
     return { handle: ethers.hexlify(encryptedValues[0]), proof: ethers.hexlify(inputProof) };
   } catch (e) {
     showTxFlow({
       title, stage: "error",
-      status: L("Encryption did not finish", "Enkripsi tidak selesai"),
-      detail: errText(e),
+      status: isTimeout(e)
+        ? L("Encryption timed out — try again", "Enkripsi timeout — coba lagi")
+        : L("Encryption did not finish", "Enkripsi tidak selesai"),
+      detail: errText(e) + L(" Nothing was sent yet.", " Belum ada yang terkirim."),
+      actionLabel: L("Try again", "Coba lagi"),
+      onAction: () => btn?.click(),
     });
     throw e;
   }
@@ -437,7 +511,7 @@ async function setCap(btn) {
     if (account.toLowerCase() !== employer.toLowerCase())
       return toast(L("Only the employer can set the cap — deploy your own contract first.",
                      "Hanya employer yang bisa pasang batas — deploy kontrakmu dulu."));
-    const enc = await encryptValue(amt, activeContract(), label);
+    const enc = await encryptValue(amt, activeContract(), label, btn);
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
     await sendTx(label, btn, () => r.setSalaryCap(enc.handle, enc.proof, { gasLimit: 1_100_000n }));
     await refreshReads();
@@ -474,7 +548,7 @@ async function pay(btn) {
       });
       return toast(L("Authorize RitualPay first (step 2).", "Izinkan RitualPay dulu (langkah 2)."));
     }
-    const enc = await encryptValue(amt, activeContract(), label);
+    const enc = await encryptValue(amt, activeContract(), label, btn);
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
     await sendTx(label, btn, () => r.pay(to, enc.handle, enc.proof, { gasLimit: 1_200_000n }));
     toast(L("Settled. Amount stays encrypted — over-cap settles as 0.",
@@ -523,7 +597,9 @@ async function decryptMine(btn) {
       detail: L("Signature only — no gas. After you sign, the Zama relayer decrypts for you alone; keep this page open until it finishes.",
                 "Tanda tangan saja — tanpa gas. Setelah tanda tangan, relayer Zama mendekripsi untukmu saja; jangan tutup halaman ini sampai selesai."),
     });
-    const clear = await getSdk().decryption.decryptValues(inputs);
+    const clear = await raceTimeout(getSdk().decryption.decryptValues(inputs),
+      timeoutMs("decrypt", 90000),
+      L("Decrypt timed out after 90s", "Dekripsi timeout setelah 90 detik"));
     const bal = balHandle !== ZERO_HANDLE ? clear[balHandle] : undefined;
     const tot = totalHandle !== ZERO_HANDLE ? clear[totalHandle] : undefined;
     if (bal !== undefined)
@@ -542,8 +618,12 @@ async function decryptMine(btn) {
   } catch (e) {
     showTxFlow({
       title: L("Decrypt balance", "Dekripsi saldo"), stage: "error",
-      status: L("Decrypt did not finish", "Dekripsi tidak selesai"),
+      status: isTimeout(e)
+        ? L("Decrypt timed out — try again", "Dekripsi timeout — coba lagi")
+        : L("Decrypt did not finish", "Dekripsi tidak selesai"),
       detail: errText(e),
+      actionLabel: L("Try again", "Coba lagi"),
+      onAction: () => btn?.click(),
     });
     toast(L("Decrypt failed: ", "Dekripsi gagal: ") + errText(e));
   }

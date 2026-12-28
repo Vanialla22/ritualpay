@@ -26,16 +26,23 @@ async function pageWith(pendingHash) {
     return route.abort();
   });
   await page.addInitScript(hash => {
-    localStorage.setItem("ritualpay.pendingTx",
+    if (hash) localStorage.setItem("ritualpay.pendingTx",
       JSON.stringify({ label: "Pay agent (encrypted)", hash, ts: Date.now() }));
+    else localStorage.setItem("ritualpay.timeouts", JSON.stringify({ wallet: 2000 }));
     localStorage.setItem("ritualpay.activity", JSON.stringify([
       { label: "Set encrypted cap", hash: "0xef65dc4e0000000000000000000000000000000000000000000000000000f763", block: 151068102, ts: Date.now() }]));
     window.ethereum = { isMetaMask: true, on() {},
-      request: async ({ method }) => {
+      request: async ({ method, params }) => {
         if (method === "eth_accounts" || method === "eth_requestAccounts")
           return ["0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"];
         if (method === "eth_chainId") return "0x61";
-        throw new Error("mock wallet: " + method);
+        if (method === "eth_sendTransaction") return new Promise(() => {}); // wallet hangs
+        const r = await fetch("https://bsc-testnet-rpc.publicnode.com", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: params || [] }) });
+        const j = await r.json();
+        if (j.error) throw new Error(j.error.message);
+        return j.result;
       } };
   }, pendingHash);
   await page.goto("http://127.0.0.1:8791/", { waitUntil: "load", timeout: 60000 });
@@ -58,6 +65,20 @@ console.log("waiting:", (await page.textContent("#txFlow")).replace(/\s+/g, " ")
 console.log("close visible while processing:",
   await page.evaluate(() => getComputedStyle(document.querySelector(".tx-close")).display));
 await page.screenshot({ path: "frontend/screenshots/txflow-mobile-waiting.png" });
+await page.close();
+
+// 3) Wallet hangs -> timeout card with Try again; tapping it retries.
+page = await pageWith(null);
+await page.click('#bottomNav [data-nav="payroll"]');
+await page.click("#deployBtn");
+await page.waitForSelector(".tx-action:not([hidden])", { timeout: 30000 });
+console.log("timeout card:", (await page.textContent("#txFlow")).replace(/\s+/g, " ").slice(0, 300));
+await page.screenshot({ path: "frontend/screenshots/txflow-mobile-timeout.png" });
+await page.click(".tx-action");
+await page.waitForFunction(() =>
+  document.querySelector(".tx-status").textContent.includes("Confirm in your wallet"),
+  null, { timeout: 10000 });
+console.log("after Try again:", await page.textContent(".tx-status"));
 await page.close();
 
 console.log("ERRORS:", errors.length ? errors : "none");
