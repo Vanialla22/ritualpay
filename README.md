@@ -75,10 +75,10 @@ Yang publik hanya alamat dan timing; nominal, cap, total, dan saldo terenkripsi.
   private key / API key di frontend. Relayer Zama testnet tanpa API key.
 
 ### Video & submit
-- Video demo 2:58 (presenter Vanilla, narasi Bahasa Indonesia, subtitle
-  Inggris + Mandarin) sudah dirender; belum diupload final.
-- Terdaftar di HackQuest (BNB Privacy Hackathon). Submit project, thread X,
-  dan upload video final **belum** dilakukan — sisa pekerjaan sebelum deadline.
+- Video demo final 2:23 (narasi Inggris, subtitle Mandarin) live di YouTube:
+  https://youtu.be/SJG2V6KKDhE
+- Terdaftar di HackQuest (BNB Privacy Hackathon), project RitualPay dibuat.
+  Submit final + thread X **belum** dilakukan — sisa pekerjaan sebelum deadline.
 
 ## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
 
