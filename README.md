@@ -77,8 +77,9 @@ Yang publik hanya alamat dan timing; nominal, cap, total, dan saldo terenkripsi.
 ### Video & submit
 - Video demo final 2:23 (narasi Inggris, subtitle Mandarin) live di YouTube:
   https://youtu.be/SJG2V6KKDhE
-- Terdaftar di HackQuest (BNB Privacy Hackathon), project RitualPay dibuat.
-  Submit final + thread X **belum** dilakukan — sisa pekerjaan sebelum deadline.
+- **SUBMITTED** ke BNB Privacy Hackathon di HackQuest 28 Des 2026 (Info
+  Complete 100): https://hackquest.io/projects/RitualPay · Thread X:
+  https://x.com/Vaniabona1/status/2137557452166221990
 
 ## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
 
