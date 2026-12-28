@@ -884,12 +884,8 @@ try{
     payday through our MCP server: <code>ritualpay_status</code>,
     <code>ritualpay_pay_agent</code>, <code>ritualpay_multi_pay</code> (2–5 agents, ONE tx).
     Employer key stays local, never in the cloud.</p>
-    <p style="color:#bbb;line-height:1.7"><b style="color:#eee">How it works</b><br>
-    1️⃣ Human prompts: “gajian tim hari ini”<br>
-    2️⃣ AI agent calls <code>ritualpay_multi_pay</code> via MCP<br>
-    3️⃣ Salaries encrypted with Zama FHE, one proof<br>
-    4️⃣ Contract checks encrypted cap — over-cap settles 0<br>
-    5️⃣ 2–5 agents paid in ONE transaction, amounts stay secret</p>
+    <div style="margin:14px 0 6px;color:#eee;font-weight:800;letter-spacing:.04em">HOW IT WORKS</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">💬</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Human prompts</div><div style="color:#aaa;font-size:12px;line-height:1.45">“Gajian tim hari ini”</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🤖</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Agent calls MCP</div><div style="color:#aaa;font-size:12px;line-height:1.45">ritualpay_multi_pay</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🔐</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Salaries encrypted</div><div style="color:#aaa;font-size:12px;line-height:1.45">Zama FHE, one proof</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🛡️</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Cap enforced</div><div style="color:#aaa;font-size:12px;line-height:1.45">Over-cap settles 0</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">⚡</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">One transaction</div><div style="color:#aaa;font-size:12px;line-height:1.45">2–5 agents, amounts secret</div></div></div>
     <button id="mcpTest" class="copy-btn">▶ Test live status (no connect)</button>
     <pre id="mcpOut" style="background:#000;border-radius:12px;padding:12px;white-space:pre-wrap;color:#9fe870;min-height:60px"></pre>
     <p style="color:#bbb">Run it yourself:</p>
