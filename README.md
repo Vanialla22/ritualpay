@@ -121,6 +121,8 @@ Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
   (`mcp/ritualpay-abi.json`), tidak perlu compile. Tanpa key pun
   `tools/list` + `ritualpay_status` jalan; key baru dibaca saat tool
   bayar dipanggil, employer dibaca dari kontrak.
+- Desain lokal stdio itu pilihan keamanan, bukan keterbatasan: private
+  key payroll memang tidak seharusnya ditaruh di server cloud publik.
 
 ## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
 
