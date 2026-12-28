@@ -539,6 +539,10 @@ footer b{color:var(--yellow)}
         <button class="cta" id="execBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
           <span data-en="Encrypt & execute" data-id="Enkripsi & jalankan">Encrypt &amp; execute</span> →</button>
+        <div class="field" style="margin-top:22px"><label data-en="Step 4b — batch pay (max 5 agents, one encrypted tx each, no redeploy)" data-id="Langkah 4b — bayar batch (maks 5 agen, satu tx terenkripsi per agen, tanpa redeploy)">Step 4b — batch pay (max 5 agents, one encrypted tx each, no redeploy)</label>
+          <textarea id="batchList" rows="4" placeholder="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15, 250&#10;0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF, 250" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box"></textarea></div>
+        <div class="note"><span data-en="One line per agent: address, salary. Each salary is encrypted separately and capped by the same encrypted cap. You confirm each transaction in your wallet; the batch stops if one fails." data-id="Satu baris per agen: alamat, gaji. Setiap gaji dienkripsi terpisah dan dibatasi cap terenkripsi yang sama. Kamu konfirmasi tiap transaksi di wallet; batch berhenti kalau satu gagal.">One line per agent: address, salary. Each salary is encrypted separately and capped by the same encrypted cap. You confirm each transaction in your wallet; the batch stops if one fails.</span></div>
+        <button class="cta" id="batchBtn"><span data-en="Encrypt & batch pay" data-id="Enkripsi & bayar batch">Encrypt &amp; batch pay</span> →</button>
       </div>
     </section>
 
@@ -668,7 +672,7 @@ window.RP={toast,get lang(){return lang;},go};
 }catch(e){document.querySelector("#payCount").textContent="4";}})();
 let rpLoaded=false,rpLoading=null;
 document.addEventListener("click",async e=>{
-  const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#importBtn,#signDecrypt");
+  const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#batchBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#importBtn,#signDecrypt");
   if(!btn||rpLoaded)return;
   if(btn.id==="execBtn"){
     const a=document.querySelector("#payAddr")?.value.trim()||"";

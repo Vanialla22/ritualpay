@@ -82,7 +82,16 @@ package.json              # dependensi rencana (belum di-install)
 
 ## Deployment BSC testnet (terverifikasi 27 Des 2026)
 
-- RitualPay: `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9` (chain 97)
+- RitualPay: `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9` (chain 97) —
+  **source verified exact_match di Sourcify** (28 Des 2026, matchId 64018689,
+  creation + runtime), verifikasi BscScan diteruskan Sourcify:
+  https://repo.sourcify.dev/97/0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9
+- Project owner: Vanilla — wallet utama `0x1e36017ea5f1785f7969237cb5b7eb2811b79d03`.
+  Employer on-chain kontrak kanonis adalah wallet demo deployer; employer tidak
+  bisa diganti di kontrak yang sudah live (tidak ada fungsi transfer), jadi
+  wallet utama Vanilla menjadi employer di deployment RitualPay miliknya sendiri
+  lewat Step 1 frontend. Batch pay (Step 4b, maks 5 agen) jalan dari frontend
+  sebagai tx terenkripsi berurutan per agen — tanpa redeploy kontrak.
 - cUSDCMock (ERC-7984): `0xbD875FBC6048461f703691793049Da082CeF9e78`
 - Bukti end-to-end: cap terenkripsi 500, bayar tester 250 masuk, bayar 900 lewat cap jadi 0,
   decrypt totalPaid = 250, paymentCount = 4. Detail tx di `deployments-bsc-testnet.json`.

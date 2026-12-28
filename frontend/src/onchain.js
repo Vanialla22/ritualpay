@@ -557,6 +557,47 @@ async function pay(btn) {
   } catch (e) { toast(errText(e)); }
   finally { busy(btn, false); }
 }
+async function batchPay(btn) {
+  const lines = ($("#batchList")?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return toast(L("Fill the batch list first: address, salary per line",
+                                    "Isi daftar batch dulu: alamat, gaji per baris"));
+  if (lines.length > 5) return toast(L("Batch is max 5 agents", "Batch maksimal 5 agen"));
+  const rows = [];
+  for (const line of lines) {
+    const [addr, amtStr] = line.split(/[,\s]+/).filter(Boolean);
+    const amt = parseAmt(amtStr || "");
+    if (!ethers.isAddress(addr || "") || !amt || amt === 0n)
+      return toast(L("Bad batch line: ", "Baris batch salah: ") + line);
+    rows.push({ to: addr, amt });
+  }
+  if (!await requireWallet(btn)) return;
+  const label = L("Batch pay (encrypted)", "Bayar batch (terenkripsi)");
+  busy(btn, true, label);
+  let done = 0;
+  try {
+    const { employer, capHandle } = await refreshReads();
+    if (account.toLowerCase() !== employer.toLowerCase())
+      return toast(L("Only the employer can pay from this contract — deploy your own first (step 1).",
+                     "Hanya employer yang bisa bayar dari kontrak ini — deploy milikmu dulu (langkah 1)."));
+    if (capHandle === ZERO_HANDLE)
+      return toast(L("Set the encrypted salary cap first (step 3).", "Pasang batas gaji terenkripsi dulu (langkah 3)."));
+    if (!(await cusdcRead.isOperator(account, activeContract()).catch(() => false)))
+      return toast(L("Authorize RitualPay first (step 2).", "Izinkan RitualPay dulu (langkah 2)."));
+    const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
+    for (const [i, row] of rows.entries()) {
+      const stepLabel = `${label} ${i + 1}/${rows.length} → ${short(row.to)}`;
+      const enc = await encryptValue(row.amt, activeContract(), stepLabel, btn);
+      await sendTx(stepLabel, btn, () => r.pay(row.to, enc.handle, enc.proof, { gasLimit: 1_200_000n }));
+      done += 1;
+    }
+    toast(L(`Batch settled ✓ ${done}/${rows.length} agents paid, amounts encrypted.`,
+            `Batch selesai ✓ ${done}/${rows.length} agen dibayar, nominal terenkripsi.`));
+    await refreshReads();
+  } catch (e) {
+    toast(L(`Batch stopped after ${done}/${rows.length}: `, `Batch berhenti setelah ${done}/${rows.length}: `) + errText(e));
+  }
+  finally { busy(btn, false); }
+}
 async function grantAuditor(btn) {
   if (!await requireWallet(btn)) return;
   const agent = $("#audAgent")?.value.trim(), auditor = $("#audAddr")?.value.trim();
@@ -658,6 +699,7 @@ function wire() {
   $("#wrapBtn")?.addEventListener("click", e => fundWrap(e.currentTarget));
   $("#capBtn")?.addEventListener("click", e => setCap(e.currentTarget));
   $("#execBtn")?.addEventListener("click", e => pay(e.currentTarget));
+  $("#batchBtn")?.addEventListener("click", e => batchPay(e.currentTarget));
   $("#auditorBtn")?.addEventListener("click", e => grantAuditor(e.currentTarget));
   $("#lookupBtn")?.addEventListener("click", e => lookupAgent(e.currentTarget));
   $("#useCanonicalBtn")?.addEventListener("click", () => {
