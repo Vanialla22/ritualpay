@@ -93,12 +93,6 @@ Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
   sebelum sukses, pulih sesudah restart, timeout + Try again
   (wallet 60 dtk, encrypt 120 dtk, decrypt 90 dtk; tx pending = Check again,
   bukan kirim ulang). Activity tersimpan lokal.
-- **Cek identitas AgentRitual (read-only, live):** saat agen dipilih, frontend
-  membaca `balanceOf` NFT AgentRitual di BSC mainnet
-  (`0x60153D5098EB900273164cb1f8623Fa91EC653B4`) dan menampilkan badge
-  terverifikasi / belum pegang NFT. Ini cek identitas nyata, **bukan gate**:
-  agen testnet demo yang belum pegang NFT tetap bisa dibayar.
-  Preset VANILLA.AI (AgentRitual #0) terbaca terverifikasi.
 - Semua write ditandatangani wallet user (injected, tanpa Reown). Tidak ada
   private key / API key di frontend. Relayer Zama testnet tanpa API key.
 
@@ -121,19 +115,15 @@ Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
 ## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
 
 - **Gate identitas di kontrak:** `pay`/`payBatch` menolak agen yang tidak
-  terverifikasi Agent ID / AgentRitual di mainnet (sekarang baru cek read-only
-  di frontend, belum ditegakkan kontrak testnet).
+  terverifikasi identitasnya di mainnet (sekarang belum ditegakkan kontrak).
 - **Mainnet:** deploy di BSC mainnet dengan cUSDT asli + relayer mainnet Zama
   (butuh API key relayer), audit keamanan eksternal sebelum dana asli.
 - **Payroll terjadwal:** gaji berulang otomatis per periode + daftar agen
   tersimpan (nama, jadwal, cap per agen).
 - **Batch lebih besar** dari 5 agen (perlu ukur batas HCU FHE per tx) dan
   payslip terenkripsi yang bisa dibagikan agen ke pihak ketiga.
-- **Integrasi Agent ID resmi Binance (BAW)** sebagai sumber identitas agen —
-  roadmap saja untuk sekarang: BAW/Agent ID tidak punya testnet, sedangkan
-  RitualPay demo ini BSC testnet, jadi gate Agent ID baru masuk akal saat
-  mainnet. Sementara identitas dibaca read-only dari NFT AgentRitual mainnet
-  (badge di frontend, bukan gate).
+- **MCP terjadwal + approval manusia:** payroll berulang yang disiapkan agen
+  AI via MCP, manusia menyetujui sebelum tx dikirim.
 
 ## Struktur repo
 
@@ -142,6 +132,7 @@ contracts/RitualPay.sol        # kontrak v2 (pay + payBatch + cap + grantAuditor
 frontend/index.html            # UI premium EN/ID
 frontend/src/onchain.js        # logika on-chain (Zama SDK, wallet, tx flow)
 frontend/assets/onchain.js     # bundle hasil esbuild (lazy-load)
+mcp/ritualpay-mcp.mjs          # MCP server: agen AI menjalankan payroll
 scripts/deploy-v2-batch.mjs    # deploy v2 + bukti multi pay 1 tx
 scripts/pay-tester.mjs         # bukti bayar tester + decrypt dua sisi
 deployments-bsc-testnet.json   # bukti v1
