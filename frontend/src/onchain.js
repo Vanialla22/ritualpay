@@ -418,11 +418,17 @@ async function setCap(btn) {
   finally { busy(btn, false); }
 }
 async function pay(btn) {
-  if (!await requireWallet(btn)) return;
   const to = $("#payAddr").value.trim();
   const amt = parseAmt($("#payAmt").value);
-  if (!ethers.isAddress(to)) return toast(L("Agent address must be 0x… (42 chars)", "Alamat agen harus 0x… (42 karakter)"));
-  if (!amt || amt === 0n) return toast(L("Enter the salary amount", "Isi nominal gaji"));
+  if (!ethers.isAddress(to)) {
+    window.RP?.go("agents");
+    toast(L("Choose an agent first — you'll return to Step 4 automatically",
+            "Pilih agen dulu bro — nanti balik otomatis ke Step 4"));
+    setTimeout(() => $("#lookupSelect")?.focus(), 350);
+    return;
+  }
+  if (!amt || amt === 0n) { toast(L("Enter the salary amount", "Isi nominal gaji")); $("#payAmt")?.focus(); return; }
+  if (!await requireWallet(btn)) return;
   const label = L("Pay agent (encrypted)", "Bayar agen (terenkripsi)");
   busy(btn, true, label);
   try {

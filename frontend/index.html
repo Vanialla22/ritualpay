@@ -192,6 +192,9 @@ footer b{color:var(--yellow)}
 .field input,.field select{width:100%;max-width:100%;box-sizing:border-box;background:#0c0c0a;border:1px solid var(--line2);border-radius:14px;color:var(--text);
   padding:15px 16px;font:inherit;font-size:15px}
 .field input:focus,.field select:focus{outline:2px solid var(--yellow);border-color:transparent}
+.field.attention select,.field.attention input{border-color:var(--yellow);
+  box-shadow:0 0 0 3px rgba(255,217,0,.28),0 0 24px rgba(255,217,0,.28);animation:fieldPulse 1s ease-in-out 3}
+@keyframes fieldPulse{50%{box-shadow:0 0 0 6px rgba(255,217,0,.16),0 0 34px rgba(255,217,0,.42)}}
 .note code{word-break:break-all}
 .note{border:1px dashed var(--line2);border-radius:14px;padding:14px 16px;color:var(--muted);
   font-size:13px;line-height:1.6;margin-top:16px}
@@ -660,6 +663,11 @@ let rpLoaded=false,rpLoading=null;
 document.addEventListener("click",async e=>{
   const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#signDecrypt");
   if(!btn||rpLoaded)return;
+  if(btn.id==="execBtn"){
+    const a=document.querySelector("#payAddr")?.value.trim()||"";
+    const amt=document.querySelector("#payAmt")?.value||"";
+    if(!/^0x[0-9a-fA-F]{40}$/.test(a)||!amt||Number(amt)<=0)return; // validation handler below redirects
+  }
   e.preventDefault();e.stopImmediatePropagation();
   toast(lang==="id"?"Memuat modul on-chain (Zama SDK)…":"Loading on-chain module (Zama SDK)…");
   try{rpLoading=rpLoading||import("./assets/onchain.js");await rpLoading;rpLoaded=true;btn.click();}
@@ -692,17 +700,51 @@ function agentToast(select){
     ?(lang==="id"?"Isi alamat custom":"Enter a custom address")
     :"✓ "+select.options[select.selectedIndex].text+(lang==="id"?" — siap di Step 4":" — ready in Step 4"));
 }
+let agentPickReturn=false,agentReturnTimer=null;
+const validAddr=a=>/^0x[0-9a-fA-F]{40}$/.test(a||"");
+function maybeReturnToPayroll(custom=false){
+  if(!agentPickReturn||!validAddr(payAddr.value.trim()))return;
+  clearTimeout(agentReturnTimer);
+  const goBack=()=>{
+    agentPickReturn=false;
+    lookupSelect.closest(".field")?.classList.remove("attention");
+    go("payroll");
+    toast(lang==="id"?"Agen kepilih ✓ lanjut Step 4, isi gaji":"Agent selected ✓ back to Step 4, enter the salary");
+    setTimeout(()=>document.querySelector("#payAmt")?.focus(),350);
+  };
+  if(custom)agentReturnTimer=setTimeout(goBack,650);else goBack();
+}
 lookupSelect.addEventListener("change",()=>{setAgent(lookupSelect.value);agentToast(lookupSelect);
-  if(lookupSelect.value==="custom")lookupAddr.focus();});
+  if(lookupSelect.value==="custom")lookupAddr.focus();else maybeReturnToPayroll();});
 paySelect.addEventListener("change",()=>{setAgent(paySelect.value);agentToast(paySelect);
   if(paySelect.value==="custom")payAddr.focus();});
-lookupAddr.addEventListener("input",()=>setAgent(lookupAddr.value.trim()||"custom"));
+lookupAddr.addEventListener("input",()=>{setAgent(lookupAddr.value.trim()||"custom");maybeReturnToPayroll(true);});
 payAddr.addEventListener("input",()=>setAgent(payAddr.value.trim()||"custom"));
 try{
   const saved=localStorage.getItem("ritualpay.selectedAgent");
   const savedCustom=localStorage.getItem("ritualpay.customAgent");
   setAgent(saved==="custom"&&savedCustom?savedCustom:(saved||lookupSelect.value));
 }catch(e){setAgent(lookupSelect.value);}
+/* Step 4 with no agent chosen: run straight to Agents, pick one, auto-return. */
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#execBtn"))return;
+  if(!validAddr(payAddr.value.trim())){
+    e.preventDefault();e.stopImmediatePropagation();
+    agentPickReturn=true;
+    go("agents");
+    const field=lookupSelect.closest(".field");
+    field?.classList.remove("attention");void field?.offsetWidth;field?.classList.add("attention");
+    toast(lang==="id"?"Pilih agen dulu bro — nanti balik otomatis ke Step 4":"Choose an agent first — you'll return to Step 4 automatically");
+    setTimeout(()=>(lookupSelect.value==="custom"?lookupAddr:lookupSelect).focus(),350);
+    return;
+  }
+  const amt=document.querySelector("#payAmt");
+  if(!amt.value||Number(amt.value)<=0){
+    e.preventDefault();e.stopImmediatePropagation();
+    toast(lang==="id"?"Isi gaji dulu bro":"Enter the salary first");
+    amt.focus();
+  }
+},true);
 document.querySelector("#refreshBtn").onclick=()=>{if(rpLoaded)return;location.reload();};
 /* Restore this device's activity instantly; if a tx was pending when the page
    restarted, load the on-chain module right away so the flow popup resumes

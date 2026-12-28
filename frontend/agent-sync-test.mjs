@@ -46,6 +46,26 @@ await page.click('#bottomNav [data-nav="payroll"]');
 await page.selectOption("#paySelect", "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF");
 await page.fill("#payAmt", "250");
 console.log("back to tester:", await state());
+// Empty Step 4 -> run to Agents, pick preset -> auto-return to Payroll.
+await page.selectOption("#paySelect", "custom");
+await page.fill("#payAmt", "250");
+await page.click("#execBtn");
+await page.waitForTimeout(600);
+console.log("empty step4 view:", await page.evaluate(() =>
+  document.querySelector(".view.active").id + " focus=" + document.activeElement.id));
+await page.selectOption("#lookupSelect", "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF");
+await page.waitForTimeout(600);
+console.log("after pick view:", await page.evaluate(() =>
+  document.querySelector(".view.active").id + " focus=" + document.activeElement.id), await state());
+// Empty Step 4 -> Agents custom valid address -> auto-return.
+await page.selectOption("#paySelect", "custom");
+await page.click("#execBtn");
+await page.waitForTimeout(600);
+await page.fill("#lookupAddr", "0x3333333333333333333333333333333333333333");
+await page.waitForTimeout(1200);
+console.log("after custom view:", await page.evaluate(() =>
+  document.querySelector(".view.active").id), await state());
+await page.selectOption("#paySelect", "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF");
 await page.evaluate(() => document.querySelector("#paySelect").scrollIntoView({ block: "center" }));
 await page.waitForTimeout(600);
 await page.screenshot({ path: "frontend/screenshots/agent-sync-payroll-mobile.png" });
