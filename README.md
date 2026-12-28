@@ -93,6 +93,10 @@ Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
   sebelum sukses, pulih sesudah restart, timeout + Try again
   (wallet 60 dtk, encrypt 120 dtk, decrypt 90 dtk; tx pending = Check again,
   bukan kirim ulang). Activity tersimpan lokal.
+- **Badge identitas agen (read-only, live):** frontend mengecek kepemilikan
+  NFT identitas agen di BSC mainnet dan menampilkan badge terverifikasi /
+  belum pegang. Cek nyata, **bukan gate**: agen demo tetap bisa dibayar.
+  Penegakan gate-nya roadmap (di bawah).
 - Semua write ditandatangani wallet user (injected, tanpa Reown). Tidak ada
   private key / API key di frontend. Relayer Zama testnet tanpa API key.
 
