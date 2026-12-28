@@ -16,6 +16,8 @@ const RPC = process.env.RITUALPAY_RPC || "https://bsc-testnet-rpc.publicnode.com
 const RITUAL = process.env.RITUALPAY_CONTRACT || "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97";
 const KEY_FILE = process.env.RITUALPAY_KEY_FILE || `${homedir()}/.config/ritualpay/agent.key`;
 const M = 10n ** 6n;
+const USDC = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
+const CUSDC = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 
 const provider = new ethers.JsonRpcProvider(RPC);
 const wallet = new ethers.Wallet(readFileSync(KEY_FILE, "utf8").trim(), provider);
@@ -53,6 +55,10 @@ const TOOLS = [
       rows: { type: "array", minItems: 2, maxItems: 5, items: { type: "object",
         required: ["address", "amount"], properties: {
           address: { type: "string" }, amount: { type: "number" } } } } } } },
+  { name: "ritualpay_mint_wrap", description: "Mint free USDCMock and wrap to confidential cUSDCMock, authorize RitualPay operator",
+    inputSchema: { type: "object", properties: { amount: { type: "number", description: "Amount, default 1000" } } } },
+  { name: "ritualpay_set_cap", description: "Set encrypted salary cap (over-cap payments settle 0)",
+    inputSchema: { type: "object", required: ["amount"], properties: { amount: { type: "number" } } } },
 ];
 async function callTool(name, args = {}) {
   if (name === "ritualpay_status") {
@@ -78,6 +84,27 @@ async function callTool(name, args = {}) {
     const rc = await tx.wait();
     return { tx: tx.hash, status: rc.status, block: rc.blockNumber, agents: rows.length,
       note: "One tx, amounts encrypted, over-cap rows settle 0" };
+  }
+  if (name === "ritualpay_mint_wrap") {
+    const amt = BigInt(Math.round((args.amount || 1000) * 1e6));
+    const usdc = new ethers.Contract(USDC, ["function mint(address,uint256)","function approve(address,uint256) returns(bool)"], wallet);
+    const cusdc = new ethers.Contract(CUSDC, ["function wrap(address,uint256) returns(bytes32)","function isOperator(address,address) view returns(bool)","function setOperator(address,uint48)"], wallet);
+    const txs = {};
+    txs.mint = (await (await usdc.mint(wallet.address, amt, { gasLimit: 120_000n })).wait()).hash;
+    txs.approve = (await (await usdc.approve(CUSDC, amt, { gasLimit: 100_000n })).wait()).hash;
+    txs.wrap = (await (await cusdc.wrap(wallet.address, amt, { gasLimit: 650_000n })).wait()).hash;
+    if (!(await cusdc.isOperator(wallet.address, RITUAL))) {
+      const until = Math.floor(Date.now() / 1000) + 7 * 86400;
+      txs.setOperator = (await (await cusdc.setOperator(RITUAL, until, { gasLimit: 120_000n })).wait()).hash;
+    }
+    return { amount: Number(amt) / 1e6, txs, note: "Free testnet mock, wrapped confidential" };
+  }
+  if (name === "ritualpay_set_cap") {
+    if (!(Number(args.amount) > 0)) throw new Error("Cap must be > 0");
+    const enc = await encrypt([args.amount]);
+    const tx = await ritual.setSalaryCap(enc.handles[0], enc.proof, { gasLimit: 1_100_000n });
+    const rc = await tx.wait();
+    return { tx: tx.hash, status: rc.status, note: "Cap encrypted on-chain" };
   }
   throw new Error(`Unknown tool ${name}`);
 }

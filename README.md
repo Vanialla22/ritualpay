@@ -109,7 +109,9 @@ Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
 
 ### MCP server — agen AI yang bayar (human + agent)
 - `mcp/ritualpay-mcp.mjs`: MCP server stdio gratis, nol dependensi tambahan.
-  Tool: `ritualpay_status`, `ritualpay_pay_agent`, `ritualpay_multi_pay`.
+  Tool: `ritualpay_status`, `ritualpay_mint_wrap` (mint USDCMock gratis +
+  wrap cUSDCMock + operator), `ritualpay_set_cap`, `ritualpay_pay_agent`,
+  `ritualpay_multi_pay`. Mint+wrap terbukti live 29 Des 2026 (10 mock).
   Key employer tetap lokal (`RITUALPAY_KEY_FILE`), tidak pernah ke cloud.
 - Terbukti live 29 Des 2026: multi pay via MCP 1+1 ke AGENT-01 + TESTER,
   satu tx status 1:
