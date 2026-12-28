@@ -1,0 +1,10 @@
+{
+  "employer": "0xc4A9C79c81C8A150C22f30545B4eC4EeFD181E13",
+  "tester": "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF",
+  "myContract": "0xC551DAB668ABbb1b39adA8F268D3D9C5247A6958",
+  "txs": [
+    "0x125c0bf41d64598431d69aa31e007d204e318550287c130e6f11422a522e86d5"
+  ],
+  "payCount": "2",
+  "errors": []
+}
