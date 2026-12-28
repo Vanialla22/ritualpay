@@ -1,121 +1,130 @@
 # RitualPay — Confidential AI-Agent Payroll (Zama × BNB Chain)
 
 **BNB Chain Privacy Hackathon — Zama track (Confidential Onchain Finance)**
-Deadline submit: **15 Jan 2027 23:59 UTC = 16 Jan 2027 06:59 WIB** · Judging selesai 22 Jan 2027
-Hadiah track: 10.000 cUSDT, s.d. 5 pemenang (3.500 / 2.500 / 2.000 / 1.000 / 1.000)
+Deadline submit: 15 Jan 2027 23:59 UTC = 16 Jan 2027 06:59 WIB · Judging selesai 22 Jan 2027
+Hadiah track: 10.000 cUSDT, s.d. 5 pemenang.
 
-Identitas: GitHub **Vanialla22** · email navamulya@gmail.com · presenter video demo: **Vanilla**
-**Nol modal, testnet saja.** Tidak ada mainnet, tidak ada dana asli.
+Project owner: **Vanilla** (GitHub Vanialla22 · navamulya@gmail.com ·
+wallet utama `0x1e36017ea5f1785f7969237cb5b7eb2811b79d03`) ·
+Live demo: https://ritualpay.vercel.app · Backup: https://vanialla22.github.io/ritualpay/
 
-## Ide
+Dokumen ini memisahkan tegas **yang sudah real** dan **roadmap**. Tidak ada klaim
+fitur yang belum jalan.
 
-Payroll untuk AI agent yang nominalnya terenkripsi end-to-end:
+## Masalah & ide
 
-- Employer membayar agent dalam **cUSDCMock (ERC-7984)** di BSC testnet — nominal gaji
-  adalah ciphertext `euint64`, tidak terbaca publik maupun agent lain.
-- Kontrak `RitualPay` memeriksa **cap gaji terenkripsi** dengan FHE (`FHE.le` + `FHE.select`):
-  pembayaran di atas cap otomatis jadi transfer terenkripsi 0, tanpa revert yang membocorkan nominal.
-- **Selective disclosure:** hanya employer + agent penerima (+ auditor yang di-grant ACL)
-  yang bisa decrypt nominalnya lewat relayer Zama (EIP-712 user decryption).
-- Agent penerima diverifikasi identitasnya (AgentRitual NFT, read-only check) sebelum payroll jalan.
-- Yang tetap publik: alamat, timing, kontrak token — sesuai desain Zama, KYT/AML tetap bisa jalan.
+Gaji AI agent adalah data sensitif bisnis. Di chain publik biasa semua nominal
+terbaca siapa pun. RitualPay membayar agent dalam **cUSDCMock (ERC-7984)** di BSC
+testnet: nominal gaji adalah ciphertext `euint64` Zama FHE. Kontrak tetap bisa
+menegakkan aturan — cap gaji terenkripsi — tanpa pernah melihat angkanya.
+Yang publik hanya alamat dan timing; nominal, cap, total, dan saldo terenkripsi.
 
-Kenapa confidentiality esensial: gaji agent = data sensitif bisnis. Di chain publik biasa
-semua nominal terbaca; di sini kontrak tetap bisa menegakkan aturan (cap, budget) tanpa
-pernah melihat angkanya.
+## ✅ Sudah real (live + terbukti on-chain)
 
-## Spike terverifikasi (22 Des 2026)
-
-Jalankan sendiri: `python3 scripts/spike-check.py` (read-only, tanpa key, tanpa tx)
-
-| Cek | Hasil |
-|---|---|
-| RPC BSC testnet | chainId **97** ✓ (publicnode), block 149.907.241 saat cek |
-| cUSDCMock | `0xbD875FBC6048461f703691793049Da082CeF9e78` hidup, `symbol=cUSDCMock`, `decimals=6` ✓ |
-| Confidential registry | `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43` hidup ✓ |
-| Relayer testnet | `https://relayer.testnet.zama.org` terjangkau (403 di root = butuh path API) ✓ |
-| **Relayer API key** | **TIDAK perlu di testnet.** Preset `bscTestnet` jalan apa adanya, `auth` dikosongkan. Key hanya untuk relayer mainnet Zama. (docs SDK resmi) |
-| SDK | `@zama-fhe/sdk` 3.x, preset `bscTestnet` dari `@zama-fhe/sdk/chains`; Solidity `@fhevm/solidity`; token ERC-7984 via `@openzeppelin/confidential-contracts` |
-| Faucet tBNB | Resmi BNB Chain: 0,3 tBNB/24 jam — **tapi syarat hold 0,002 BNB mainnet** (anti-bot, hanya dibaca). Alternatif nol-syarat-mainnet: Discord/Telegram resmi BNB Chain (ticket/bot, s.d. 0,3 tBNB/hari), thirdweb 0,01 tBNB/hari connect wallet. |
-
-Catatan jujur spike:
-- Bytecode cUSDCMock/registry kecil (212/176 byte) = proxy, normal.
-- Alamat USDCMock (underlying buat wrap/unwrap) belum terverifikasi langsung — ambil dari
-  registry on-chain / docs Zama saat build, jangan tebak alamat.
-- Cara dapat saldo cUSDCMock untuk demo (faucet mock vs wrap USDCMock) perlu dikonfirmasi
-  di docs/tutorial Zama saat spike build minggu pertama.
-- Faucet resmi butuh saldo mainnet kecil sebagai anti-bot — **keputusan Vanilla**; jalur
-  Discord/Telegram resmi tidak butuh itu. Tidak ada modal yang dikeluarkan tanpa persetujuan.
-
-## Rencana build
-
-1. **Minggu 1 (23–29 Des):** daftar HackQuest (Vanilla, GitHub Vanialla22) → clone
-   `zama-ai/fhevm-hardhat-template`, tambah network BSC testnet (97) → kontrak `RitualPay`
-   (cap terenkripsi + confidentialTransfer cUSDCMock) → test mock lokal → deploy testnet.
-2. **Minggu 2 (30 Des–5 Jan):** frontend demo (employer bayar, agent decrypt gaji sendiri,
-   publik lihat ciphertext) pakai `@zama-fhe/sdk` preset `bscTestnet`, relayer `web()`.
-3. **Minggu 3 (6–13 Jan):** polish, selective-disclosure auditor view, README final,
-   video demo 3 menit presenter **Vanilla** (Bahasa Indonesia, subtitle Inggris), post X.
-4. **Target submit internal 13 Jan**, deadline resmi 16 Jan 06:59 WIB.
-
-Submit wajib (Zama track): app berfungsi di BSC testnet, kode kontrak + frontend,
-website demo jalan, dokumentasi, video demo 3 menit, thread/artikel X.
-
-## Struktur
-
-```
-contracts/RitualPay.sol   # sketsa kontrak (belum deploy)
-scripts/spike-check.py    # cek read-only chain/token/relayer
-docs/spike-findings.md    # temuan + sumber
-package.json              # dependensi rencana (belum di-install)
-.env.example              # variabel testnet saja — key TIDAK pernah di-commit
-```
-
-## Sumber
-
-- Zama multichain BNB: https://www.zama.org/post/zama-is-now-multichain-bringing-confidentiality-to-the-bnb-chain-ecosystem
-- Zama Developer Program Season 6: https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain
-- BNB Privacy Hackathon: https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes
-- SDK config (relayer tanpa key di testnet): https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/configuration.md
-- Faucet tBNB: https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/
-- Daftar: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
-
-## Deployment BSC testnet (terverifikasi 27 Des 2026)
-
-- RitualPay v2 (kanonis, payBatch): `0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97`
-  (chain 97) — **source verified exact_match di Sourcify** (28 Des 2026),
+### Kontrak
+- **RitualPay v2 kanonis:** `0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97` (BSC testnet, chain 97)
+  — source **verified exact_match di Sourcify** (matchId 64028408, creation + runtime),
   verifikasi BscScan diteruskan Sourcify:
   https://repo.sourcify.dev/97/0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97
 - RitualPay v1 (bukti awal): `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9`,
   exact_match Sourcify matchId 64018689.
-- **Multi pay / payday 1 tx:** `payBatch` bayar 2-5 agen dalam SATU transaksi
-  (semua gaji dienkripsi satu proof Zama, cap terenkripsi sama, baris over-cap
-  settle 0). Bukti 28 Des 2026: batch AGENT-01 100 + TESTER 100 + over-cap 900
-  dalam 1 hash `0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c`,
-  decrypt total 100 / 100 / lastPaid over-cap 0, paymentCount 3.
-  Detail di `deploy-v2-batch-result.json`. UI: Step 4 single pay, Step 4b multi pay.
-- Project owner: Vanilla — wallet utama `0x1e36017ea5f1785f7969237cb5b7eb2811b79d03`.
-  Employer on-chain kontrak kanonis adalah wallet demo deployer; employer tidak
-  bisa diganti di kontrak yang sudah live (tidak ada fungsi transfer), jadi
-  wallet utama Vanilla menjadi employer di deployment RitualPay miliknya sendiri
-  lewat Step 1 frontend (bytecode v2, langsung dapat payBatch).
-- cUSDCMock (ERC-7984): `0xbD875FBC6048461f703691793049Da082CeF9e78`
-- Bukti end-to-end: cap terenkripsi 500, bayar tester 250 masuk, bayar 900 lewat cap jadi 0,
-  decrypt totalPaid = 250, paymentCount = 4. Detail tx di `deployments-bsc-testnet.json`.
-- Live demo: https://ritualpay.vercel.app (Vercel, auto-deploy dari `master`,
-  header COOP/COEP aktif untuk Zama SDK).
-- Frontend on-chain: `frontend/index.html` + `frontend/src/onchain.js` (bundle
-  `frontend/assets/onchain.js`, lazy-load saat aksi wallet pertama). Connect wallet
-  injected (tanpa Reown), chain 97, baca paymentCount/handle live, deploy RitualPay
-  milik user (employer kanonis = wallet demo), mint+wrap USDCMock→cUSDCMock,
-  setOperator, encrypt cap/gaji via relayer Zama, setSalaryCap, pay, grantAuditor,
-  decrypt saldo/totalPaid pakai tanda tangan izin (tombol mata). Semua write
-  ditandatangani wallet user; tidak ada key di frontend.
-  Rebuild bundle: `npx -y esbuild frontend/src/onchain.js --bundle --minify
-  --format=esm --platform=browser --target=es2022
-  --alias:node:url=./frontend/src/node-url-shim.js
-  --outfile=frontend/assets/onchain.js`
-  Terverifikasi 28 Des 2026 end-to-end dari browser Chromium (localhost):
-  connect, deploy RitualPay sendiri, mint+wrap, encrypt cap 500, pay 250,
-  over-cap 900 -> 0, decrypt mata tampil 750 cUSDCMock. 8 tx BSC testnet
-  sukses, nol page error.
+- Token: cUSDCMock ERC-7984 resmi Zama `0xbD875FBC6048461f703691793049Da082CeF9e78`
+  (underlying USDCMock `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`, registry
+  `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43`).
+- **Encrypted salary cap:** `FHE.le` + `FHE.select` — pembayaran di atas cap settle
+  sebagai transfer terenkripsi 0, tanpa revert yang membocorkan nominal.
+- **Single pay** (`pay`) dan **multi pay / payday** (`payBatch`): 2–5 agen dibayar
+  dalam **satu transaksi**, semua gaji dienkripsi dalam satu proof Zama, cap yang
+  sama berlaku per baris, baris over-cap settle 0 dan baris lain tetap dibayar.
+- **Selective disclosure:** employer, agent penerima, dan auditor yang di-grant
+  (`grantAuditor`, ACL FHE) bisa decrypt nominal lewat relayer Zama
+  (EIP-712 user decryption). Pihak lain hanya melihat handle ciphertext.
+
+### Bukti on-chain (28 Des 2026, BSC testnet)
+- Cap terenkripsi 500 dipasang; bayar 250 masuk; bayar 900 lewat cap settle 0;
+  decrypt totalPaid = 250 (v1, paymentCount 4, detail `deployments-bsc-testnet.json`).
+- **Multi pay 1 hash:** AGENT-01 100 + TESTER 100 + over-cap 900→0 dalam satu tx
+  `0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c`;
+  decrypt total 100 / 100 / lastPaid over-cap 0, paymentCount 3
+  (detail `deploy-v2-batch-result.json`).
+- End-to-end dari browser Chromium: connect wallet, deploy RitualPay sendiri,
+  mint+wrap, encrypt cap 500, pay 250, over-cap 900→0, decrypt saldo 750
+  cUSDCMock — 8 tx sukses, nol page error. Juga dites manual dari HP
+  (OKX Wallet): decrypt saldo 1.000 cUSDCMock + pasang cap berhasil.
+
+### Frontend (live)
+- Dashboard premium hitam-kuning, EN/ID, mobile + desktop, saldo tersembunyi
+  di balik tombol mata (decrypt pakai tanda tangan izin, auto-hide 10 detik).
+- Step 1 deploy RitualPay milik user sendiri (employer = wallet user; kontrak
+  kanonis employer-nya wallet demo dan tidak bisa diganti — tidak ada fungsi
+  transfer employer) atau impor kontrak yang sudah dideploy di domain lain.
+- Step 2 mint USDCMock gratis → wrap cUSDCMock → authorize operator 7 hari.
+- Step 3 pasang cap terenkripsi. Step 4 single pay. Step 4b multi pay 2–5 agen
+  satu transaksi. Agents lookup handle live. Privacy Center + grant auditor.
+- Popup proses premium: encrypt → wallet → confirming → done, tidak hilang
+  sebelum sukses, pulih sesudah restart, timeout + Try again
+  (wallet 60 dtk, encrypt 120 dtk, decrypt 90 dtk; tx pending = Check again,
+  bukan kirim ulang). Activity tersimpan lokal.
+- **Cek identitas AgentRitual (read-only, live):** saat agen dipilih, frontend
+  membaca `balanceOf` NFT AgentRitual di BSC mainnet
+  (`0x60153D5098EB900273164cb1f8623Fa91EC653B4`) dan menampilkan badge
+  terverifikasi / belum pegang NFT. Ini cek identitas nyata, **bukan gate**:
+  agen testnet demo yang belum pegang NFT tetap bisa dibayar.
+  Preset VANILLA.AI (AgentRitual #0) terbaca terverifikasi.
+- Semua write ditandatangani wallet user (injected, tanpa Reown). Tidak ada
+  private key / API key di frontend. Relayer Zama testnet tanpa API key.
+
+### Video & submit
+- Video demo 2:58 (presenter Vanilla, narasi Bahasa Indonesia, subtitle
+  Inggris + Mandarin) sudah dirender; belum diupload final.
+- Terdaftar di HackQuest (BNB Privacy Hackathon). Submit project, thread X,
+  dan upload video final **belum** dilakukan — sisa pekerjaan sebelum deadline.
+
+## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
+
+- **Gate identitas di kontrak:** `pay`/`payBatch` menolak agen yang tidak
+  terverifikasi Agent ID / AgentRitual di mainnet (sekarang baru cek read-only
+  di frontend, belum ditegakkan kontrak testnet).
+- **Mainnet:** deploy di BSC mainnet dengan cUSDT asli + relayer mainnet Zama
+  (butuh API key relayer), audit keamanan eksternal sebelum dana asli.
+- **Payroll terjadwal:** gaji berulang otomatis per periode + daftar agen
+  tersimpan (nama, jadwal, cap per agen).
+- **Batch lebih besar** dari 5 agen (perlu ukur batas HCU FHE per tx) dan
+  payslip terenkripsi yang bisa dibagikan agen ke pihak ketiga.
+- **Integrasi Agent ID resmi Binance** sebagai sumber identitas agen
+  (sekarang identitas dibaca dari NFT AgentRitual mainnet).
+
+## Struktur repo
+
+```
+contracts/RitualPay.sol        # kontrak v2 (pay + payBatch + cap + grantAuditor)
+frontend/index.html            # UI premium EN/ID
+frontend/src/onchain.js        # logika on-chain (Zama SDK, wallet, tx flow)
+frontend/assets/onchain.js     # bundle hasil esbuild (lazy-load)
+scripts/deploy-v2-batch.mjs    # deploy v2 + bukti multi pay 1 tx
+scripts/pay-tester.mjs         # bukti bayar tester + decrypt dua sisi
+deployments-bsc-testnet.json   # bukti v1
+deploy-v2-batch-result.json    # bukti v2 multi pay
+```
+
+Rebuild bundle frontend:
+`npx -y esbuild frontend/src/onchain.js --bundle --minify --format=esm
+--platform=browser --target=es2022
+--alias:node:url=./frontend/src/node-url-shim.js
+--outfile=frontend/assets/onchain.js`
+
+## Batasan jujur
+
+- Testnet saja, token mock, tidak ada dana asli. Belum diaudit eksternal.
+- Alamat dan timing pembayaran publik; nominal/cap/total/saldo terenkripsi.
+  Nominal unik dan jadwal tetap masih bisa membocorkan pola dari timing.
+- Employer kontrak kanonis adalah wallet demo; user deploy kontraknya sendiri
+  untuk menjadi employer. Kontrak lama (v1) tidak punya `payBatch` — deploy
+  ulang dari Step 1 untuk multi pay.
+
+## Sumber
+
+- BNB Privacy Hackathon: https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes
+- Zama Developer Program Season 6: https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain
+- HackQuest: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
+- Faucet tBNB: https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/
