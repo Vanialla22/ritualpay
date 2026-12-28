@@ -133,8 +133,11 @@ function showTxFlow({ title, stage, status, detail = "", hash = null }) {
 }
 function resetFlowClock() { flowStartedAt = Date.now(); }
 
+// Explicit gasLimit on every write: wallet eth_estimateGas can hang on
+// FHE calls in some mobile wallets (observed OKX, 181s stuck at Wallet).
 async function sendTx(label, btn, makeTx) {
   busy(btn, true, label);
+  let walletTimer = null;
   try {
     showTxFlow({
       title: label, stage: "wallet",
@@ -142,7 +145,14 @@ async function sendTx(label, btn, makeTx) {
       detail: L("Check the network and gas, then approve. Nothing moves until you sign.",
                 "Cek jaringan dan gas, lalu setujui. Tidak ada yang bergerak sebelum kamu tanda tangan."),
     });
+    walletTimer = setTimeout(() => showTxFlow({
+      title: label, stage: "wallet",
+      status: L("Wallet has not responded yet", "Wallet belum merespons"),
+      detail: L("Look for a hidden wallet confirmation sheet. If there is none, no transaction was sent yet (no hash) — refresh the page and try again. Do not approve twice.",
+                "Cari popup konfirmasi wallet yang tersembunyi. Kalau tidak ada, transaksi belum terkirim (belum ada hash) — refresh halaman dan coba lagi. Jangan approve dobel."),
+    }), 45000);
     const tx = await makeTx();
+    clearTimeout(walletTimer);
     localStorage.setItem(LS_PENDING, JSON.stringify({ label, hash: tx.hash, ts: Date.now() }));
     showTxFlow({
       title: label, stage: "pending", hash: tx.hash,
@@ -168,7 +178,7 @@ async function sendTx(label, btn, makeTx) {
       detail: errText(e),
     });
     throw e;
-  } finally { busy(btn, false); }
+  } finally { clearTimeout(walletTimer); busy(btn, false); }
 }
 
 function loadActivity() {
@@ -364,7 +374,7 @@ async function deployMine(btn) {
     const factory = new ethers.ContractFactory(RITUALPAY_ABI, RITUALPAY_BYTECODE, signer);
     let deployed;
     await sendTx(L("Deploy my RitualPay", "Deploy RitualPay-ku"), btn, async () => {
-      deployed = await factory.deploy();
+      deployed = await factory.deploy({ gasLimit: 1_200_000n });
       return deployed.deploymentTransaction();
     });
     myContract = await deployed.getAddress();
@@ -404,13 +414,13 @@ async function fundWrap(btn) {
   resetFlowClock();
   try {
     if ((await usdc.balanceOf(account)) < amt)
-      await sendTx(L("Mint USDCMock (free)", "Mint USDCMock (gratis)"), btn, () => usdc.mint(account, amt));
-    await sendTx(L("Approve wrap", "Setujui wrap"), btn, () => usdc.approve(CUSDC, amt));
-    await sendTx(L("Wrap → cUSDCMock", "Wrap → cUSDCMock"), btn, () => cusdc.wrap(account, amt));
+      await sendTx(L("Mint USDCMock (free)", "Mint USDCMock (gratis)"), btn, () => usdc.mint(account, amt, { gasLimit: 120_000n }));
+    await sendTx(L("Approve wrap", "Setujui wrap"), btn, () => usdc.approve(CUSDC, amt, { gasLimit: 100_000n }));
+    await sendTx(L("Wrap → cUSDCMock", "Wrap → cUSDCMock"), btn, () => cusdc.wrap(account, amt, { gasLimit: 650_000n }));
     if (!(await cusdc.isOperator(account, activeContract()))) {
       const until = Math.floor(Date.now() / 1000) + 7 * 86400;
       await sendTx(L("Authorize RitualPay operator (7d)", "Izinkan operator RitualPay (7 hari)"), btn,
-        () => cusdc.setOperator(activeContract(), until));
+        () => cusdc.setOperator(activeContract(), until, { gasLimit: 120_000n }));
     }
     toast(L("Funded & authorized ✓", "Terisi & terizinkan ✓"));
     await refreshReads();
@@ -429,7 +439,7 @@ async function setCap(btn) {
                      "Hanya employer yang bisa pasang batas — deploy kontrakmu dulu."));
     const enc = await encryptValue(amt, activeContract(), label);
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
-    await sendTx(label, btn, () => r.setSalaryCap(enc.handle, enc.proof));
+    await sendTx(label, btn, () => r.setSalaryCap(enc.handle, enc.proof, { gasLimit: 1_100_000n }));
     await refreshReads();
   } catch (e) { toast(errText(e)); }
   finally { busy(btn, false); }
@@ -455,9 +465,18 @@ async function pay(btn) {
                      "Hanya employer yang bisa bayar dari kontrak ini — deploy milikmu dulu (langkah 1)."));
     if (capHandle === ZERO_HANDLE)
       return toast(L("Set the encrypted salary cap first (step 3).", "Pasang batas gaji terenkripsi dulu (langkah 3)."));
+    if (!(await cusdcRead.isOperator(account, activeContract()).catch(() => false))) {
+      showTxFlow({
+        title: label, stage: "error",
+        status: L("RitualPay is not authorized yet", "RitualPay belum diizinkan"),
+        detail: L("Run Step 2 (Mint + wrap + authorize) for this contract first, then pay again.",
+                  "Jalankan Langkah 2 (Mint + wrap + izinkan) untuk kontrak ini dulu, lalu bayar lagi."),
+      });
+      return toast(L("Authorize RitualPay first (step 2).", "Izinkan RitualPay dulu (langkah 2)."));
+    }
     const enc = await encryptValue(amt, activeContract(), label);
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
-    await sendTx(label, btn, () => r.pay(to, enc.handle, enc.proof));
+    await sendTx(label, btn, () => r.pay(to, enc.handle, enc.proof, { gasLimit: 1_200_000n }));
     toast(L("Settled. Amount stays encrypted — over-cap settles as 0.",
             "Selesai. Nominal tetap terenkripsi — lewat batas jadi 0."));
     await refreshReads();
@@ -472,7 +491,7 @@ async function grantAuditor(btn) {
   resetFlowClock();
   try {
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
-    await sendTx(L("Grant auditor", "Beri izin auditor"), btn, () => r.grantAuditor(agent, auditor));
+    await sendTx(L("Grant auditor", "Beri izin auditor"), btn, () => r.grantAuditor(agent, auditor, { gasLimit: 400_000n }));
   } catch (e) { toast(errText(e)); }
 }
 
