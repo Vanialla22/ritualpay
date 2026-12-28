@@ -587,19 +587,42 @@ async function pay(btn) {
   } catch (e) { toast(errText(e)); }
   finally { busy(btn, false); }
 }
+const BATCH_PRESETS = [
+  "0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15",
+  "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF",
+];
+function addBatchRow(addr = "", amt = "") {
+  const wrap = $("#batchRows"); if (!wrap) return;
+  if (wrap.children.length >= 5)
+    return toast(L("Multi pay is max 5 agents per transaction",
+                   "Multi pay maksimal 5 agen per transaksi"));
+  const row = document.createElement("div");
+  row.className = "batch-row";
+  row.innerHTML = `<input class="batch-addr" placeholder="0x… agent address" autocomplete="off" spellcheck="false" value="${addr}">
+    <input class="batch-amt" type="number" min="0" step="any" placeholder="250" value="${amt}">
+    <button type="button" class="batch-del" aria-label="Remove agent">×</button>`;
+  row.querySelector(".batch-del").addEventListener("click", () => {
+    if (wrap.children.length <= 2)
+      return toast(L("Multi pay needs at least 2 agents — use Step 4 for a single pay",
+                     "Multi pay minimal 2 agen — pakai Langkah 4 buat bayar satu"));
+    row.remove();
+  });
+  wrap.appendChild(row);
+}
 async function batchPay(btn) {
-  const lines = ($("#batchList")?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
-  if (!lines.length) return toast(L("Fill the batch list first: address, salary per line",
-                                    "Isi daftar batch dulu: alamat, gaji per baris"));
-  if (lines.length < 2 || lines.length > 5)
-    return toast(L("Multi pay needs 2-5 agents — use Step 4 for a single pay",
-                   "Multi pay butuh 2-5 agen — pakai Langkah 4 buat bayar satu"));
+  const inputs = [...document.querySelectorAll("#batchRows .batch-row")];
+  const filled = inputs.map(r => ({
+    addr: r.querySelector(".batch-addr").value.trim(),
+    amtStr: r.querySelector(".batch-amt").value.trim(),
+  })).filter(r => r.addr || r.amtStr);
+  if (filled.length < 2 || filled.length > 5)
+    return toast(L("Multi pay needs 2-5 agents — fill address + amount per row",
+                   "Multi pay butuh 2-5 agen — isi alamat + nominal tiap baris"));
   const rows = [];
-  for (const line of lines) {
-    const [addr, amtStr] = line.split(/[,\s]+/).filter(Boolean);
+  for (const { addr, amtStr } of filled) {
     const amt = parseAmt(amtStr || "");
     if (!ethers.isAddress(addr || "") || !amt || amt === 0n)
-      return toast(L("Bad batch line: ", "Baris batch salah: ") + line);
+      return toast(L("Check this row: ", "Cek baris ini: ") + (addr || amtStr));
     rows.push({ to: addr, amt });
   }
   if (!await requireWallet(btn)) return;

@@ -192,6 +192,13 @@ footer b{color:var(--yellow)}
 .field input,.field select{width:100%;max-width:100%;box-sizing:border-box;background:#0c0c0a;border:1px solid var(--line2);border-radius:14px;color:var(--text);
   padding:15px 16px;font:inherit;font-size:15px}
 .field input:focus,.field select:focus{outline:2px solid var(--yellow);border-color:transparent}
+.batch-row{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;margin-top:8px}
+.batch-row input{padding:11px 13px;font-size:14px}
+.batch-row .batch-del{background:#0c0c0a;border:1px solid var(--line2);border-radius:14px;color:var(--muted);font-size:18px;cursor:pointer}
+.batch-row .batch-del:hover{color:var(--yellow);border-color:var(--yellow)}
+#batchAdd{background:transparent;border:1px dashed var(--line2);border-radius:14px;color:var(--yellow);padding:10px 16px;font:inherit;font-weight:750;cursor:pointer}
+#batchAdd:hover{border-color:var(--yellow)}
+@media(max-width:560px){.batch-row{grid-template-columns:1fr 84px 36px}}
 .field.attention select,.field.attention input{border-color:var(--yellow);
   box-shadow:0 0 0 3px rgba(255,217,0,.28),0 0 24px rgba(255,217,0,.28);animation:fieldPulse 1s ease-in-out 3}
 @keyframes fieldPulse{50%{box-shadow:0 0 0 6px rgba(255,217,0,.16),0 0 34px rgba(255,217,0,.42)}}
@@ -544,8 +551,9 @@ footer b{color:var(--yellow)}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
           <span data-en="Encrypt & execute" data-id="Enkripsi & jalankan">Encrypt &amp; execute</span> →</button>
         <div class="field" style="margin-top:22px"><label data-en="Step 4b — multi pay / payday (2-5 agents, ONE transaction)" data-id="Langkah 4b — multi pay / gajian (2-5 agen, SATU transaksi)">Step 4b — multi pay / payday (2-5 agents, ONE transaction)</label>
-          <textarea id="batchList" rows="4" placeholder="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15, 250&#10;0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF, 250" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box"></textarea></div>
-        <div class="note"><span data-en="One line per agent: address, salary. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday." data-id="Satu baris per agen: alamat, gaji. Semua gaji dienkripsi dalam satu proof dan dibayar dalam satu transaksi, masing-masing dibatasi cap terenkripsi yang sama. Satu konfirmasi wallet untuk seluruh gajian.">One line per agent: address, salary. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday.</span></div>
+          <div id="batchRows"></div>
+          <button type="button" id="batchAdd" class="ghost" style="margin-top:8px"><span data-en="+ Add agent" data-id="+ Tambah agen">+ Add agent</span></button></div>
+        <div class="note"><span data-en="One row per agent: just address and amount. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday." data-id="Satu baris per agen: cukup alamat dan nominal. Semua gaji dienkripsi dalam satu proof dan dibayar dalam satu transaksi, masing-masing dibatasi cap terenkripsi yang sama. Satu konfirmasi wallet untuk seluruh gajian.">One row per agent: just address and amount. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday.</span></div>
         <button class="cta" id="batchBtn"><span data-en="Encrypt & multi pay" data-id="Enkripsi & multi pay">Encrypt &amp; multi pay</span> →</button>
       </div>
     </section>
@@ -808,6 +816,35 @@ try{
     rpLoading.then(()=>{rpLoaded=true;}).catch(()=>{rpLoading=null;});
   }
 }catch(e){}
+</script>
+<script>
+/* Multi-pay rows: address + amount per row. Enter in amount (or + Add agent)
+   appends the next row and focuses it — compact, no big textarea. */
+(function(){
+  const wrap=document.getElementById("batchRows"); if(!wrap) return;
+  const presets=["0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15","0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"];
+  function addRow(addr){
+    if(wrap.children.length>=5){ if(window.toast) toast("Multi pay max 5 agents / Maksimal 5 agen"); return null; }
+    const row=document.createElement("div"); row.className="batch-row";
+    row.innerHTML='<input class="batch-addr" placeholder="0x… agent address" autocomplete="off" spellcheck="false">'
+      +'<input class="batch-amt" type="number" min="0" step="any" placeholder="250">'
+      +'<button type="button" class="batch-del" aria-label="Remove agent">×</button>';
+    if(addr) row.querySelector(".batch-addr").value=addr;
+    row.querySelector(".batch-del").addEventListener("click",()=>{
+      if(wrap.children.length<=2){ if(window.toast) toast("Multi pay min 2 agents / Minimal 2 agen"); return; }
+      row.remove();
+    });
+    row.querySelector(".batch-amt").addEventListener("keydown",e=>{
+      if(e.key!=="Enter") return; e.preventDefault();
+      const next=addRow(""); if(next) next.querySelector(".batch-addr").focus();
+    });
+    wrap.appendChild(row); return row;
+  }
+  presets.forEach(addRow);
+  document.getElementById("batchAdd")?.addEventListener("click",()=>{
+    const next=addRow(""); if(next) next.querySelector(".batch-addr").focus();
+  });
+})();
 </script>
 </body>
 </html>
