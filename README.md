@@ -1,173 +1,303 @@
-# RitualPay — Confidential AI-Agent Payroll (Zama × BNB Chain)
+<p align="center"><img src="frontend/assets/logo-mark.png" width="180" alt="RitualPay logo"></p>
 
-> **AI agents paid in ONE transaction — salaries encrypted, over-cap settles
-> exactly 0. Not clamped, not reverted, not leaked.**
+# RitualPay
 
-**BNB Chain Privacy Hackathon — Zama track (Confidential Onchain Finance)**
-Deadline submit: 15 Jan 2027 23:59 UTC = 16 Jan 2027 06:59 WIB · Judging selesai 22 Jan 2027
-Hadiah track: 10.000 cUSDT, s.d. 5 pemenang.
+**Confidential AI-agent payroll on BNB Chain, powered by Zama FHE.**
 
-Project owner: **Vanilla** (GitHub Vanialla22) ·
-Live demo: https://ritualpay.vercel.app · Backup: https://vanialla22.github.io/ritualpay/
+AI agents can do real work. But when it is time to pay them, should everyone on a public blockchain be able to see their salaries?
 
-Dokumen ini memisahkan tegas **yang sudah real** dan **roadmap**. Tidak ada klaim
-fitur yang belum jalan.
+RitualPay explores a more private way to pay AI agents: salary amounts, payroll caps, totals, and balances are encrypted with Fully Homomorphic Encryption (FHE), while the smart contract can still enforce payment rules.
 
-## Masalah & ide
+> Still building, still learning, and occasionally negotiating with bugs at 2 AM. 😂
 
-Gaji AI agent adalah data sensitif bisnis. Di chain publik biasa semua nominal
-terbaca siapa pun. RitualPay membayar agent dalam **cUSDCMock (ERC-7984)** di BSC
-testnet: nominal gaji adalah ciphertext `euint64` Zama FHE. Kontrak tetap bisa
-menegakkan aturan — cap gaji terenkripsi — tanpa pernah melihat angkanya.
-Yang publik hanya alamat dan timing; nominal, cap, total, dan saldo terenkripsi.
+**Live demo:** https://ritualpay.vercel.app  
+**Judge quick path:** https://ritualpay.vercel.app/?judge=1  
+**Backup demo:** https://vanialla22.github.io/ritualpay/  
+**HackQuest:** https://hackquest.io/projects/RitualPay  
+**Demo video:** https://youtu.be/SJG2V6KKDhE  
+**X introduction:** https://x.com/Vaniabona1/status/2137557452166221990
 
-## Pembeda (kenapa bukan payroll biasa)
+---
 
-| Pendekatan | Over-cap | Batch | Nominal bocor? |
-|---|---|---|---|
-| Payroll publik biasa | — | satu-satu | Ya, semua terbaca |
-| Cap dengan clamp | Dibayar sebesar cap | — | Sebagian (cap ketahuan) |
-| Cap dengan revert | Tx gagal | Baris lain ikut gagal | Ya, dari kegagalan tx |
-| **RitualPay** | **Settle terenkripsi 0** | **2–5 agen, 1 tx, 1 hash** | **Tidak** |
+## The problem
 
-Bukti satu hash multi pay (100 + 100 + over-cap 900 → 0):
+AI agents are becoming useful workers in digital workflows. Some may need recurring payments, task-based compensation, or a payroll system.
+
+But public blockchains are transparent by design. If payroll amounts are visible, a company could reveal sensitive business information, payment patterns, or details about how much it pays each agent.
+
+RitualPay is an experiment in making on-chain agent payroll more confidential without removing the ability to verify that payment rules are being followed.
+
+## What RitualPay does
+
+RitualPay uses Zama's FHE technology and ERC-7984 confidential tokens on BNB Chain testnet.
+
+- **Encrypted salary amounts:** salary values are stored and processed as FHE ciphertexts (`euint64`).
+- **Encrypted payroll cap:** the contract can check a payment against an encrypted cap without revealing the salary amount.
+- **Encrypted totals and balances:** payroll totals and token balances remain encrypted.
+- **Single payments and batch payments:** pay one agent or pay 2–5 agents in a single transaction.
+- **Selective disclosure:** the employer, the recipient agent, and an explicitly authorized auditor can decrypt permitted information.
+- **Wallet-controlled transactions:** users approve transactions with their own wallet. The frontend does not collect private keys.
+
+### How the cap works
+
+The contract compares the encrypted payment amount with the encrypted salary cap using FHE operations such as `FHE.le` and `FHE.select`.
+
+If a payment is over the cap, the contract settles an encrypted **zero** for that row. It does not clamp the amount to the cap, and the transaction is not reverted just because one row exceeds the cap.
+
+For batch payments, the same cap is checked for each row. An over-cap row can settle as zero while other valid rows in the same batch are paid.
+
+## Privacy model
+
+RitualPay does not make every part of a transaction invisible. It aims to protect sensitive financial values while keeping the system usable.
+
+| Information | Visibility |
+|---|---|
+| Wallet addresses and transaction parties | Public |
+| Transaction timing | Public |
+| Salary amounts | Encrypted |
+| Payroll cap | Encrypted |
+| Payroll total | Encrypted |
+| Confidential token balances | Encrypted |
+
+**A practical privacy note:** transaction timing and unique payment patterns may still reveal clues. FHE protects the encrypted values, but it does not automatically hide all metadata or eliminate every possible inference.
+
+## Selective disclosure
+
+Privacy does not mean nobody can ever verify a payment.
+
+RitualPay supports access for:
+- The employer.
+- The recipient agent.
+- An auditor explicitly granted access by the employer through `grantAuditor`.
+
+Authorized parties can decrypt permitted values through the Zama relayer flow and EIP-712 user decryption. Auditor access is granted explicitly; it is not automatically available to everyone.
+
+## Batch payroll
+
+RitualPay supports paying **2–5 agents in one transaction**.
+
+The batch flow applies the encrypted cap to each payment row. This means:
+- Valid rows can be paid.
+- An over-cap row settles as encrypted zero.
+- The batch can complete without exposing the individual salary amounts.
+
+A batch uses one transaction and one Zama proof flow for the batch operation.
+
+## Try the demo
+
+Open the [live demo](https://ritualpay.vercel.app/).
+
+The interface guides you through the main flow:
+
+1. **Deploy or import a contract.** You can deploy your own RitualPay contract, or import an existing contract address. The canonical demo contract belongs to its demo employer wallet; it cannot be reassigned because the contract does not include an employer-transfer function.
+2. **Get test tokens.** Mint free USDCMock, wrap it into cUSDCMock, and authorize the operator.
+3. **Set an encrypted cap.** Configure the payroll limit without exposing its value.
+4. **Pay an agent.** Send a single confidential payment or use batch payroll for 2–5 agents.
+5. **Review privacy access.** Use the Privacy Center to grant an auditor access where appropriate.
+
+The dashboard supports English and Indonesian and is designed for desktop and mobile.
+
+### Demo UX details
+
+- Balances stay hidden until the user chooses to decrypt them.
+- Decrypted balances automatically hide again after 10 seconds.
+- Transaction progress is shown through an encryption → wallet → confirmation → completion flow.
+- The app keeps local activity history.
+- Wallet, encryption, and decryption operations have timeouts and retry paths. A pending transaction should be checked again rather than blindly resubmitted.
+
+## Agent identity badge
+
+The dashboard can check whether an agent wallet holds an agent identity NFT on BNB Chain mainnet.
+
+This is currently a **read-only badge check**. It displays whether the wallet is verified or holds the identity NFT, but it is **not an eligibility gate**. Demo agents can still receive payments even if they do not hold the NFT.
+
+Enforcing identity ownership in the payroll contract is a possible future improvement, not a current feature.
+
+## MCP integration
+
+RitualPay includes a local Model Context Protocol (MCP) server at `mcp/ritualpay-mcp.mjs`.
+
+It allows a compatible MCP client to interact with RitualPay through these tools:
+
+- `ritualpay_status`
+- `ritualpay_mint_wrap`
+- `ritualpay_set_cap`
+- `ritualpay_pay_agent`
+- `ritualpay_multi_pay`
+
+The MCP server runs locally over **stdio**. This is intentional: the employer key stays on the user's machine instead of being placed on a public cloud server.
+
+The key file is configured with `RITUALPAY_KEY_FILE`. The private key is not sent to the MCP client or exposed in the frontend. Without a configured key, tool discovery and `ritualpay_status` can still work; the key is only needed when a payment action is requested.
+
+### Run the MCP server
+
+```bash
+npm install --legacy-peer-deps
+node mcp/ritualpay-mcp.mjs
+```
+
+Then connect the local server to your preferred MCP-compatible client.
+
+**Important:** MCP actions are not scheduled payroll and do not make the system fully autonomous. A recurring payroll workflow with human approval is still on the roadmap.
+
+### MCP proof
+
+A live MCP batch payment was tested on 29 December 2026. The transaction paid 1 + 1 mock tokens to AGENT-01 and TESTER in one transaction:
+
+https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373f41f36286dd42e5fe
+
+## On-chain contracts
+
+**Network:** BNB Smart Chain Testnet (chain ID 97)  
+**Token:** Zama cUSDCMock (ERC-7984)
+
+| Component | Address |
+|---|---|
+| RitualPay v2 | `0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97` |
+| cUSDCMock | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
+| USDCMock | `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` |
+| Registry | `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43` |
+
+RitualPay v2 has a Sourcify `exact_match` verification (match ID `64028408`):
+
+https://repo.sourcify.dev/97/0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97
+
+The initial v1 deployment is also preserved as an earlier proof:
+`0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9`
+
+**Note:** v1 does not support `payBatch`. Use a fresh v2 deployment for batch payroll.
+
+## Testnet proofs
+
+The following checks were completed on BNB Chain testnet:
+
+- **V1 cap check:** encrypted cap set to 500; a payment of 250 settled; an over-cap payment of 900 settled as zero; decrypted `totalPaid` was 250.
+- **V2 batch check:** AGENT-01 received 100, TESTER received 100, and an over-cap 900 row settled as zero in one transaction.
+- **Browser end-to-end test:** connect wallet, deploy a contract, mint and wrap tokens, set encrypted cap to 500, pay 250, attempt an over-cap 900 payment, and decrypt a 750 cUSDCMock balance. Eight transactions succeeded with zero page errors.
+- **Mobile wallet test:** a manual test using OKX Wallet successfully decrypted a 1,000 cUSDCMock balance and set the cap.
+- **MCP test:** local MCP mint-and-wrap and batch payment flows were tested successfully.
+
+V2 batch transaction:
+
 https://testnet.bscscan.com/tx/0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c
 
-```mermaid
-flowchart LR
-  E[Employer browser] -->|encrypt salary + cap| R[Zama relayer]
-  R -->|ciphertext + proof| C[RitualPay BSC testnet]
-  C -->|FHE.le + FHE.select| C
-  C -->|confidentialTransferFrom| T[cUSDCMock ERC-7984]
-  T --> A1[Agent 1 encrypted]
-  T --> A2[Agent 2 encrypted]
-  C -.->|EIP-712 decrypt| D[Employer / agent / granted auditor]
+These are testnet demonstrations using mock tokens. They are not evidence of production readiness or an external security audit.
+
+## Tech stack
+
+- Solidity `0.8.24`
+- Zama FHEVM
+- ERC-7984 confidential tokens
+- BNB Smart Chain Testnet
+- JavaScript / Node.js
+- Browser frontend with wallet-signed transactions
+- MCP server over local stdio
+- Sourcify contract verification
+
+## Repository structure
+
+```text
+contracts/
+  RitualPay.sol
+
+frontend/
+  index.html
+  src/
+    onchain.js
+  assets/
+    onchain.js
+
+mcp/
+  ritualpay-mcp.mjs
+  ritualpay-abi.json
+
+scripts/
+  deploy-v2-batch.mjs
+  pay-tester.mjs
+
+deployments-bsc-testnet.json
+deploy-v2-batch-result.json
 ```
 
-Juri mau coba cepat: buka https://ritualpay.vercel.app/?judge=1
+To rebuild the browser bundle:
 
-## ✅ Sudah real (live + terbukti on-chain)
-
-### Kontrak
-- **RitualPay v2 kanonis:** `0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97` (BSC testnet, chain 97)
-  — source **verified exact_match di Sourcify** (matchId 64028408, creation + runtime),
-  verifikasi BscScan diteruskan Sourcify:
-  https://repo.sourcify.dev/97/0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97
-- RitualPay v1 (bukti awal): `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9`,
-  exact_match Sourcify matchId 64018689.
-- Token: cUSDCMock ERC-7984 resmi Zama `0xbD875FBC6048461f703691793049Da082CeF9e78`
-  (underlying USDCMock `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`, registry
-  `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43`).
-- **Encrypted salary cap:** `FHE.le` + `FHE.select` — pembayaran di atas cap settle
-  sebagai transfer terenkripsi 0, tanpa revert yang membocorkan nominal.
-- **Single pay** (`pay`) dan **multi pay / payday** (`payBatch`): 2–5 agen dibayar
-  dalam **satu transaksi**, semua gaji dienkripsi dalam satu proof Zama, cap yang
-  sama berlaku per baris, baris over-cap settle 0 dan baris lain tetap dibayar.
-- **Selective disclosure:** employer, agent penerima, dan auditor yang di-grant
-  (`grantAuditor`, ACL FHE) bisa decrypt nominal lewat relayer Zama
-  (EIP-712 user decryption). Pihak lain hanya melihat handle ciphertext.
-
-### Bukti on-chain (28 Des 2026, BSC testnet)
-- Cap terenkripsi 500 dipasang; bayar 250 masuk; bayar 900 lewat cap settle 0;
-  decrypt totalPaid = 250 (v1, paymentCount 4, detail `deployments-bsc-testnet.json`).
-- **Multi pay 1 hash:** AGENT-01 100 + TESTER 100 + over-cap 900→0 dalam satu tx
-  `0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c`;
-  decrypt total 100 / 100 / lastPaid over-cap 0, paymentCount 3
-  (detail `deploy-v2-batch-result.json`).
-- End-to-end dari browser Chromium: connect wallet, deploy RitualPay sendiri,
-  mint+wrap, encrypt cap 500, pay 250, over-cap 900→0, decrypt saldo 750
-  cUSDCMock — 8 tx sukses, nol page error. Juga dites manual dari HP
-  (OKX Wallet): decrypt saldo 1.000 cUSDCMock + pasang cap berhasil.
-
-### Frontend (live)
-- Dashboard premium hitam-kuning, EN/ID, mobile + desktop, saldo tersembunyi
-  di balik tombol mata (decrypt pakai tanda tangan izin, auto-hide 10 detik).
-- Step 1 deploy RitualPay milik user sendiri (employer = wallet user; kontrak
-  kanonis employer-nya wallet demo dan tidak bisa diganti — tidak ada fungsi
-  transfer employer) atau impor kontrak yang sudah dideploy di domain lain.
-- Step 2 mint USDCMock gratis → wrap cUSDCMock → authorize operator 7 hari.
-- Step 3 pasang cap terenkripsi. Step 4 single pay. Step 4b multi pay 2–5 agen
-  satu transaksi. Agents lookup handle live. Privacy Center + grant auditor.
-- Popup proses premium: encrypt → wallet → confirming → done, tidak hilang
-  sebelum sukses, pulih sesudah restart, timeout + Try again
-  (wallet 60 dtk, encrypt 120 dtk, decrypt 90 dtk; tx pending = Check again,
-  bukan kirim ulang). Activity tersimpan lokal.
-- **Badge identitas agen (read-only, live):** frontend mengecek kepemilikan
-  NFT identitas agen di BSC mainnet dan menampilkan badge terverifikasi /
-  belum pegang. Cek nyata, **bukan gate**: agen demo tetap bisa dibayar.
-  Penegakan gate-nya roadmap (di bawah).
-- Semua write ditandatangani wallet user (injected, tanpa Reown). Tidak ada
-  private key / API key di frontend. Relayer Zama testnet tanpa API key.
-
-### Video & submit
-- Video demo final 2:23 (narasi Inggris, subtitle Mandarin) live di YouTube:
-  https://youtu.be/SJG2V6KKDhE
-- **SUBMITTED** ke BNB Privacy Hackathon di HackQuest 28 Des 2026 (Info
-  Complete 100): https://hackquest.io/projects/RitualPay · Thread X:
-  https://x.com/Vaniabona1/status/2137557452166221990
-
-### MCP server — agen AI yang bayar (human + agent)
-- `mcp/ritualpay-mcp.mjs`: MCP server stdio gratis, nol dependensi tambahan.
-  Tool: `ritualpay_status`, `ritualpay_mint_wrap` (mint USDCMock gratis +
-  wrap cUSDCMock + operator), `ritualpay_set_cap`, `ritualpay_pay_agent`,
-  `ritualpay_multi_pay`. Mint+wrap terbukti live 29 Des 2026 (10 mock).
-  Key employer tetap lokal (`RITUALPAY_KEY_FILE`), tidak pernah ke cloud.
-- Terbukti live 29 Des 2026: multi pay via MCP 1+1 ke AGENT-01 + TESTER,
-  satu tx status 1:
-  https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373f41f36286dd42e5fe
-- Jalanin: `npm install --legacy-peer-deps && node mcp/ritualpay-mcp.mjs`
-  lalu sambungkan client MCP favoritmu. ABI ikut ter-commit
-  (`mcp/ritualpay-abi.json`), tidak perlu compile. Tanpa key pun
-  `tools/list` + `ritualpay_status` jalan; key baru dibaca saat tool
-  bayar dipanggil, employer dibaca dari kontrak.
-- Desain lokal stdio itu pilihan keamanan, bukan keterbatasan: private
-  key payroll memang tidak seharusnya ditaruh di server cloud publik.
-
-## 🗺️ Roadmap (belum dibangun — jangan dianggap fitur)
-
-- **Gate identitas di kontrak:** `pay`/`payBatch` menolak agen yang tidak
-  terverifikasi identitasnya di mainnet (sekarang belum ditegakkan kontrak).
-- **Mainnet:** deploy di BSC mainnet dengan cUSDT asli + relayer mainnet Zama
-  (butuh API key relayer), audit keamanan eksternal sebelum dana asli.
-- **Payroll terjadwal:** gaji berulang otomatis per periode + daftar agen
-  tersimpan (nama, jadwal, cap per agen).
-- **Batch lebih besar** dari 5 agen (perlu ukur batas HCU FHE per tx) dan
-  payslip terenkripsi yang bisa dibagikan agen ke pihak ketiga.
-- **MCP terjadwal + approval manusia:** payroll berulang yang disiapkan agen
-  AI via MCP, manusia menyetujui sebelum tx dikirim.
-
-## Struktur repo
-
-```
-contracts/RitualPay.sol        # kontrak v2 (pay + payBatch + cap + grantAuditor)
-frontend/index.html            # UI premium EN/ID
-frontend/src/onchain.js        # logika on-chain (Zama SDK, wallet, tx flow)
-frontend/assets/onchain.js     # bundle hasil esbuild (lazy-load)
-mcp/ritualpay-mcp.mjs          # MCP server: agen AI menjalankan payroll
-scripts/deploy-v2-batch.mjs    # deploy v2 + bukti multi pay 1 tx
-scripts/pay-tester.mjs         # bukti bayar tester + decrypt dua sisi
-deployments-bsc-testnet.json   # bukti v1
-deploy-v2-batch-result.json    # bukti v2 multi pay
+```bash
+npx -y esbuild frontend/src/onchain.js \
+  --bundle \
+  --minify \
+  --format=esm \
+  --platform=browser \
+  --target=es2022 \
+  --alias:node:url=./frontend/src/node-url-shim.js \
+  --outfile=frontend/assets/onchain.js
 ```
 
-Rebuild bundle frontend:
-`npx -y esbuild frontend/src/onchain.js --bundle --minify --format=esm
---platform=browser --target=es2022
---alias:node:url=./frontend/src/node-url-shim.js
---outfile=frontend/assets/onchain.js`
+## What's next
 
-## Batasan jujur
+These are planned improvements, not features currently available:
 
-- Testnet saja, token mock, tidak ada dana asli. Belum diaudit eksternal.
-- Alamat dan timing pembayaran publik; nominal/cap/total/saldo terenkripsi.
-  Nominal unik dan jadwal tetap masih bisa membocorkan pola dari timing.
-- Employer kontrak kanonis adalah wallet demo; user deploy kontraknya sendiri
-  untuk menjadi employer. Kontrak lama (v1) tidak punya `payBatch` — deploy
-  ulang dari Step 1 untuk multi pay.
+- Enforce agent identity ownership in the payment contract.
+- Deploy to BNB Chain mainnet with real confidential assets and the Zama mainnet relayer.
+- Complete an external security audit before handling real funds.
+- Add recurring payroll and a stored agent roster.
+- Evaluate larger batches based on FHE computation limits.
+- Explore encrypted payslips and controlled sharing.
+- Add scheduled MCP payroll preparation with explicit human approval before transactions are sent.
 
-## Sumber
+## Current limitations
 
-- BNB Privacy Hackathon: https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes
+Please keep these limitations in mind:
+
+- RitualPay currently runs on **BNB Chain testnet only**.
+- It uses mock tokens; no real funds are involved.
+- The contracts have **not been externally audited**.
+- Addresses and transaction timing remain public.
+- Unique amounts and timing patterns may still leak information through inference.
+- The canonical demo contract is controlled by its demo employer wallet. Deploy your own contract to become the employer for your deployment.
+- The older v1 contract does not support batch payments.
+- Scheduled payroll and automatic recurring payments are not implemented.
+
+## Security notes
+
+- Transactions are signed by the user's wallet.
+- The frontend does not request or store private keys or API keys.
+- The local MCP employer key is read from `RITUALPAY_KEY_FILE` and is not sent to a cloud server.
+- Never share your private key or seed phrase.
+- Use test wallets and testnet tokens while experimenting.
+
+## Hackathon
+
+Built for the **BNB Chain Privacy Hackathon — Zama track: Confidential Onchain Finance**.
+
+- Submission deadline: 15 January 2027, 23:59 UTC (16 January 2027, 06:59 WIB).
+- Judging completion: 22 January 2027.
+- Zama track prize pool: 10,000 cUSDT, with up to 5 winners.
+
+Project links:
+- HackQuest: https://hackquest.io/projects/RitualPay
+- Hackathon information: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
+- BNB Chain announcement: https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes
 - Zama Developer Program Season 6: https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain
-- HackQuest: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
-- Faucet tBNB: https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/
+
+---
+
+## Bahasa Indonesia
+
+**RitualPay itu apa?** Aplikasi gajian rahasia buat AI agent di BNB Chain.
+Manusia kasih perintah, agent yang jalanin gajian lewat MCP lokal.
+Gaji 2-5 agent dibayar dalam SATU transaksi, semua nominal terenkripsi
+pakai Zama FHE. Ada batas gaji (cap) yang juga terenkripsi: kalau ada
+yang minta di atas cap, yang cair nol, yang lain tetap dibayar, dan
+nggak ada nominal yang bocor ke publik.
+
+**Cara coba (2 menit):** buka https://ritualpay.vercel.app/?judge=1
+lalu ikuti langkahnya: connect wallet BSC testnet, deploy kontrak
+sendiri, mint + wrap token mock gratis, set cap, lalu multi pay.
+
+**Catatan jujur:** ini testnet pakai token mock, belum diaudit,
+bukan buat dana asli. Kunci employer MCP tetap di komputer sendiri,
+nggak pernah naik ke cloud.
+
+---
+
+**RitualPay is an experimental hackathon project.** It is provided for testing and demonstration only. It is not audited, does not handle real funds, and should not be used for production payroll.
