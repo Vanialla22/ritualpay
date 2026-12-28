@@ -884,6 +884,12 @@ try{
     payday through our MCP server: <code>ritualpay_status</code>,
     <code>ritualpay_pay_agent</code>, <code>ritualpay_multi_pay</code> (2–5 agents, ONE tx).
     Employer key stays local, never in the cloud.</p>
+    <p style="color:#bbb;line-height:1.7"><b style="color:#eee">How it works</b><br>
+    1️⃣ Human prompts: “gajian tim hari ini”<br>
+    2️⃣ AI agent calls <code>ritualpay_multi_pay</code> via MCP<br>
+    3️⃣ Salaries encrypted with Zama FHE, one proof<br>
+    4️⃣ Contract checks encrypted cap — over-cap settles 0<br>
+    5️⃣ 2–5 agents paid in ONE transaction, amounts stay secret</p>
     <button id="mcpTest" class="copy-btn">▶ Test live status (no connect)</button>
     <pre id="mcpOut" style="background:#000;border-radius:12px;padding:12px;white-space:pre-wrap;color:#9fe870;min-height:60px"></pre>
     <p style="color:#bbb">Run it yourself:</p>
