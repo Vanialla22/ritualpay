@@ -494,12 +494,14 @@ footer b{color:var(--yellow)}
           <div class="agent-amt"><span class="dots">••••••</span><span class="enc">✓ Encrypted</span></div></div>
         <div class="field"><label data-en="Look up an agent (live handles)" data-id="Cek agen (handle live)">Look up an agent (live handles)</label>
           <select id="lookupSelect" aria-label="Agent">
+            <option value="0xAA2790d9daA0b0BdAf748faB24aC34F315Dc0833">VANILLA.AI · AgentRitual #0 · 0xAA27…8333</option>
             <option value="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15">AGENT-01 · 0x752f…5D15</option>
             <option value="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF" selected>TESTER · 0xCe96…69DF</option>
             <option value="custom" data-en="Custom address…" data-id="Alamat custom…">Custom address…</option>
           </select></div>
         <div class="field" id="lookupCustom" hidden><label data-en="Custom agent address" data-id="Alamat agen custom">Custom agent address</label>
           <input id="lookupAddr" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+        <div class="note" id="agentBadge">AgentRitual identity: checking…</div>
         <div class="note" id="lookupOut" data-en="totalPaid / lastPaid / balance handles appear here." data-id="Handle totalPaid / lastPaid / saldo muncul di sini.">totalPaid / lastPaid / balance handles appear here.</div>
         <button class="cta" id="lookupBtn"><span data-en="Read on-chain" data-id="Baca on-chain">Read on-chain</span> →</button>
       </div>
@@ -526,12 +528,14 @@ footer b{color:var(--yellow)}
         <div class="field"><label data-en="Step 4 — pay agent" data-id="Langkah 4 — bayar agen">Step 4 — pay agent</label></div>
 <div class="field"><label data-en="Agent address" data-id="Alamat agen">Agent address</label>
           <select id="paySelect" aria-label="Pay agent">
+            <option value="0xAA2790d9daA0b0BdAf748faB24aC34F315Dc0833">VANILLA.AI · AgentRitual #0 · 0xAA27…8333</option>
             <option value="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15">AGENT-01 · 0x752f…5D15</option>
             <option value="0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF" selected>TESTER · 0xCe96…69DF</option>
             <option value="custom" data-en="Custom address…" data-id="Alamat custom…">Custom address…</option>
           </select></div>
         <div class="field" id="payCustom" hidden><label data-en="Custom agent address" data-id="Alamat agen custom">Custom agent address</label>
           <input id="payAddr" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+        <div class="note" id="payBadge">AgentRitual identity: checking…</div>
         <div class="field"><label data-en="Salary (cUSDCMock)" data-id="Gaji (cUSDCMock)">Salary (cUSDCMock)</label>
           <input id="payAmt" type="number" min="0" step="any" placeholder="250"></div>
         <div class="note"><b data-en="On-chain:" data-id="On-chain:">On-chain:</b>
@@ -705,6 +709,25 @@ function setAgent(value){
   if(payAddr.value!==addr)payAddr.value=addr;
   try{localStorage.setItem("ritualpay.selectedAgent",custom?"custom":value);
       if(custom&&addr)localStorage.setItem("ritualpay.customAgent",addr);}catch(e){}
+  setTimeout(()=>checkAgentRitual(addr),0);
+}
+/* AgentRitual identity check: read-only balanceOf on BSC mainnet NFT.
+   Real check, not a gate: testnet demo agents may not hold the NFT. */
+async function checkAgentRitual(addr){
+  const els=[document.querySelector("#agentBadge"),document.querySelector("#payBadge")].filter(Boolean);
+  if(!validAddr(addr)){els.forEach(el=>el.textContent=lang==="id"?"Identitas AgentRitual: pilih agen dulu":"AgentRitual identity: choose an agent");return;}
+  els.forEach(el=>el.textContent=lang==="id"?"Identitas AgentRitual: mengecek mainnet…":"AgentRitual identity: checking mainnet…");
+  try{
+    const data="0x70a08231"+"0".repeat(24)+addr.slice(2).toLowerCase();
+    const r=await fetch("https://bsc-dataseed.bnbchain.org",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",
+        params:[{to:"0x60153D5098EB900273164cb1f8623Fa91EC653B4",data},"latest"]})});
+    const j=await r.json();const n=parseInt(j.result,16);
+    els.forEach(el=>el.textContent=n>0
+      ?(lang==="id"?"✓ Agen terverifikasi AgentRitual (NFT mainnet terbaca live)":"✓ AgentRitual-verified agent (mainnet NFT read live)")
+      :(lang==="id"?"○ Belum pegang NFT AgentRitual — tetap bisa dibayar di testnet demo":"○ No AgentRitual NFT yet — still payable in this testnet demo"));
+  }catch(e){els.forEach(el=>el.textContent=lang==="id"?"Identitas AgentRitual: cek mainnet gagal, coba lagi":"AgentRitual identity: mainnet check failed, try again");}
 }
 function agentToast(select){
   toast(select.value==="custom"
