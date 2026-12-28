@@ -24,7 +24,11 @@ await page.route("**/*", async route => {
 });
 await page.goto("http://127.0.0.1:8792/", { waitUntil: "load", timeout: 60000 });
 await page.click('#bottomNav [data-nav="payroll"]');
-await page.fill("#batchList", "bukan-alamat, 250");
+await page.fill("#batchList", "0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15, 250");
+await page.click("#batchBtn");
+await page.waitForTimeout(800);
+console.log("one row toast:", await page.evaluate(() => document.querySelector("#toast")?.textContent));
+await page.fill("#batchList", "bukan-alamat, 250\n0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF, 250");
 await page.click("#batchBtn");
 await page.waitForTimeout(800);
 console.log("bad line toast:", await page.evaluate(() => document.querySelector("#toast")?.textContent));

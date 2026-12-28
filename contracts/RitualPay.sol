@@ -55,8 +55,27 @@ contract RitualPay is ZamaBscConfig {
         onlyEmployer
         returns (euint64 transferred)
     {
+        return _pay(agent, FHE.fromExternal(encAmount, proof));
+    }
+
+    /// @notice Payday: pay 2-5 agents in ONE transaction. All salaries
+    ///         are encrypted in a single Zama input proof; each row is
+    ///         capped by the same encrypted salary cap (over-cap row
+    ///         settles encrypted 0, the rest of the batch still pays).
+    function payBatch(
+        address[] calldata agents,
+        externalEuint64[] calldata encAmounts,
+        bytes calldata proof
+    ) external onlyEmployer {
+        require(agents.length >= 2 && agents.length <= 5, "batch 2-5");
+        require(agents.length == encAmounts.length, "length mismatch");
+        for (uint256 i = 0; i < agents.length; i++) {
+            _pay(agents[i], FHE.fromExternal(encAmounts[i], proof));
+        }
+    }
+
+    function _pay(address agent, euint64 amount) internal returns (euint64 transferred) {
         require(agent != address(0), "zero agent");
-        euint64 amount = FHE.fromExternal(encAmount, proof);
         euint64 capped = FHE.select(
             FHE.le(amount, _salaryCap), amount, FHE.asEuint64(0)
         );

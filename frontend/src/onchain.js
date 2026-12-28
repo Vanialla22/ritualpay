@@ -12,7 +12,7 @@ import { RITUALPAY_ABI, RITUALPAY_BYTECODE } from "./ritualpay-artifact.js";
 
 const RPC = "https://bsc-testnet-rpc.publicnode.com";
 const CHAIN_ID = 97, CHAIN_HEX = "0x61";
-const CANONICAL = "0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9";
+const CANONICAL = "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97";
 const CUSDC = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const USDC = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const ZERO_HANDLE = "0x" + "0".repeat(64);
@@ -407,6 +407,36 @@ function getSdk() {
   }));
   return sdk;
 }
+async function encryptValues(values, contractAddress, title, btn) {
+  resetFlowClock();
+  showTxFlow({
+    title, stage: "encrypt",
+    status: L(`Encrypting ${values.length} salaries with Zama FHE…`,
+              `Mengenkripsi ${values.length} gaji pakai Zama FHE…`),
+    detail: L("All amounts are encrypted in one proof before they reach the chain.",
+              "Semua nominal dienkripsi dalam satu proof sebelum sampai ke chain."),
+  });
+  try {
+    const { encryptedValues, inputProof } = await raceTimeout(getSdk().encrypt({
+      values: values.map(value => ({ value, type: "euint64" })),
+      contractAddress, userAddress: account }),
+      timeoutMs("encrypt", 120000),
+      L("Encryption timed out after 120s", "Enkripsi timeout setelah 120 detik"));
+    return { handles: encryptedValues.map(h => ethers.hexlify(h)),
+             proof: ethers.hexlify(inputProof) };
+  } catch (e) {
+    showTxFlow({
+      title, stage: "error",
+      status: isTimeout(e)
+        ? L("Encryption timed out — try again", "Enkripsi timeout — coba lagi")
+        : L("Encryption did not finish", "Enkripsi tidak selesai"),
+      detail: errText(e) + L(" Nothing was sent yet.", " Belum ada yang terkirim."),
+      actionLabel: L("Try again", "Coba lagi"),
+      onAction: () => btn?.click(),
+    });
+    throw e;
+  }
+}
 async function encryptValue(value, contractAddress, title, btn) {
   resetFlowClock();
   showTxFlow({
@@ -561,7 +591,9 @@ async function batchPay(btn) {
   const lines = ($("#batchList")?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
   if (!lines.length) return toast(L("Fill the batch list first: address, salary per line",
                                     "Isi daftar batch dulu: alamat, gaji per baris"));
-  if (lines.length > 5) return toast(L("Batch is max 5 agents", "Batch maksimal 5 agen"));
+  if (lines.length < 2 || lines.length > 5)
+    return toast(L("Multi pay needs 2-5 agents — use Step 4 for a single pay",
+                   "Multi pay butuh 2-5 agen — pakai Langkah 4 buat bayar satu"));
   const rows = [];
   for (const line of lines) {
     const [addr, amtStr] = line.split(/[,\s]+/).filter(Boolean);
@@ -584,17 +616,23 @@ async function batchPay(btn) {
     if (!(await cusdcRead.isOperator(account, activeContract()).catch(() => false)))
       return toast(L("Authorize RitualPay first (step 2).", "Izinkan RitualPay dulu (langkah 2)."));
     const r = new ethers.Contract(activeContract(), RITUALPAY_ABI, signer);
-    for (const [i, row] of rows.entries()) {
-      const stepLabel = `${label} ${i + 1}/${rows.length} → ${short(row.to)}`;
-      const enc = await encryptValue(row.amt, activeContract(), stepLabel, btn);
-      await sendTx(stepLabel, btn, () => r.pay(row.to, enc.handle, enc.proof, { gasLimit: 1_200_000n }));
-      done += 1;
+    const enc = await encryptValues(rows.map(row => row.amt), activeContract(), label, btn);
+    try {
+      await sendTx(label, btn, () => r.payBatch(
+        rows.map(row => row.to), enc.handles, enc.proof,
+        { gasLimit: BigInt(700_000 + rows.length * 800_000) }));
+    } catch (e) {
+      if (/payBatch|CALL_EXCEPTION|missing revert/i.test(String(e?.message || e)))
+        throw new Error(L("This contract has no payBatch (old version) — deploy a fresh RitualPay in Step 1, then multi pay works in one tx.",
+                          "Kontrak ini belum punya payBatch (versi lama) — deploy RitualPay baru di Langkah 1, multi pay langsung 1 tx."));
+      throw e;
     }
-    toast(L(`Batch settled ✓ ${done}/${rows.length} agents paid, amounts encrypted.`,
-            `Batch selesai ✓ ${done}/${rows.length} agen dibayar, nominal terenkripsi.`));
+    done = rows.length;
+    toast(L(`Payday settled ✓ ${done} agents paid in ONE transaction, amounts encrypted.`,
+            `Gajian selesai ✓ ${done} agen dibayar dalam SATU transaksi, nominal terenkripsi.`));
     await refreshReads();
   } catch (e) {
-    toast(L(`Batch stopped after ${done}/${rows.length}: `, `Batch berhenti setelah ${done}/${rows.length}: `) + errText(e));
+    toast(L("Multi pay did not finish: ", "Multi pay tidak selesai: ") + errText(e));
   }
   finally { busy(btn, false); }
 }

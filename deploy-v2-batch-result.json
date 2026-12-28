@@ -1,0 +1,45 @@
+{
+  "txs": {
+    "deploy": {
+      "hash": "0x686a0b6eb685a5f5dcaa0d259a9e68ce2b25f5b7a79374cc9e398256b5333fd3",
+      "gasUsed": "998242",
+      "block": 151086942,
+      "status": 1
+    },
+    "setOperator": {
+      "hash": "0x53f282a9cfee11523dc888339e51b443b1a9cd213a4a05a3c1fe6eee40e5f4a2",
+      "gasUsed": "51210",
+      "block": 151086960,
+      "status": 1
+    },
+    "setCap500": {
+      "hash": "0x6044ba24d2315500c17cfddcaff181913ae0d9498bdc2fb54c9e9080cb89088b",
+      "gasUsed": "308689",
+      "block": 151087019,
+      "status": 1
+    },
+    "payBatch3": {
+      "hash": "0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c",
+      "gasUsed": "1769307",
+      "block": 151087062,
+      "status": 1
+    }
+  },
+  "employer": "0x788cb8b958850495D661cCd051088e53df34B2bA",
+  "chainId": 97,
+  "ritualPayV2": "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97",
+  "paymentCountAfter": "3",
+  "agentTotalHandle": "0xb10afb6992266e1c79a7def8c533d16d3617d2a8e4ff00000000000000610500",
+  "testerTotalHandle": "0x08046e71260f1d4649f321e7980fa0ba7f3c87f4ebff00000000000000610500",
+  "agentLastHandle": "0xedc51f815736403dbf3d6ff981858c10039b9fd3a0ff00000000000000610500",
+  "decrypted_agentTotal": [
+    "100000000"
+  ],
+  "decrypted_testerTotal": [
+    "100000000"
+  ],
+  "decrypted_agentLast": [
+    "0"
+  ],
+  "employerTBNBremaining": "0.07858742414"
+}

@@ -82,16 +82,23 @@ package.json              # dependensi rencana (belum di-install)
 
 ## Deployment BSC testnet (terverifikasi 27 Des 2026)
 
-- RitualPay: `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9` (chain 97) —
-  **source verified exact_match di Sourcify** (28 Des 2026, matchId 64018689,
-  creation + runtime), verifikasi BscScan diteruskan Sourcify:
-  https://repo.sourcify.dev/97/0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9
+- RitualPay v2 (kanonis, payBatch): `0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97`
+  (chain 97) — **source verified exact_match di Sourcify** (28 Des 2026),
+  verifikasi BscScan diteruskan Sourcify:
+  https://repo.sourcify.dev/97/0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97
+- RitualPay v1 (bukti awal): `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9`,
+  exact_match Sourcify matchId 64018689.
+- **Multi pay / payday 1 tx:** `payBatch` bayar 2-5 agen dalam SATU transaksi
+  (semua gaji dienkripsi satu proof Zama, cap terenkripsi sama, baris over-cap
+  settle 0). Bukti 28 Des 2026: batch AGENT-01 100 + TESTER 100 + over-cap 900
+  dalam 1 hash `0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c`,
+  decrypt total 100 / 100 / lastPaid over-cap 0, paymentCount 3.
+  Detail di `deploy-v2-batch-result.json`. UI: Step 4 single pay, Step 4b multi pay.
 - Project owner: Vanilla — wallet utama `0x1e36017ea5f1785f7969237cb5b7eb2811b79d03`.
   Employer on-chain kontrak kanonis adalah wallet demo deployer; employer tidak
   bisa diganti di kontrak yang sudah live (tidak ada fungsi transfer), jadi
   wallet utama Vanilla menjadi employer di deployment RitualPay miliknya sendiri
-  lewat Step 1 frontend. Batch pay (Step 4b, maks 5 agen) jalan dari frontend
-  sebagai tx terenkripsi berurutan per agen — tanpa redeploy kontrak.
+  lewat Step 1 frontend (bytecode v2, langsung dapat payBatch).
 - cUSDCMock (ERC-7984): `0xbD875FBC6048461f703691793049Da082CeF9e78`
 - Bukti end-to-end: cap terenkripsi 500, bayar tester 250 masuk, bayar 900 lewat cap jadi 0,
   decrypt totalPaid = 250, paymentCount = 4. Detail tx di `deployments-bsc-testnet.json`.

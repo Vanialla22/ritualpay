@@ -472,8 +472,8 @@ footer b{color:var(--yellow)}
 
       <div class="panel contracts">
         <h2 data-en="Live contracts — BSC testnet (chain 97)" data-id="Kontrak live — BSC testnet (chain 97)">Live contracts — BSC testnet (chain 97)</h2>
-        <div class="addr"><b>RitualPay</b><code>0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9</code>
-          <button class="copy-btn" data-copy="0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9" data-en="Copy" data-id="Salin">Copy</button></div>
+        <div class="addr"><b>RitualPay</b><code>0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97</code>
+          <button class="copy-btn" data-copy="0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97" data-en="Copy" data-id="Salin">Copy</button></div>
         <div class="addr"><b>cUSDCMock</b><code>0xbD875FBC6048461f703691793049Da082CeF9e78</code>
           <button class="copy-btn" data-copy="0xbD875FBC6048461f703691793049Da082CeF9e78" data-en="Copy" data-id="Salin">Copy</button></div>
         <div class="addr"><b>USDCMock</b><code>0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC</code>
@@ -539,10 +539,10 @@ footer b{color:var(--yellow)}
         <button class="cta" id="execBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
           <span data-en="Encrypt & execute" data-id="Enkripsi & jalankan">Encrypt &amp; execute</span> →</button>
-        <div class="field" style="margin-top:22px"><label data-en="Step 4b — batch pay (max 5 agents, one encrypted tx each, no redeploy)" data-id="Langkah 4b — bayar batch (maks 5 agen, satu tx terenkripsi per agen, tanpa redeploy)">Step 4b — batch pay (max 5 agents, one encrypted tx each, no redeploy)</label>
+        <div class="field" style="margin-top:22px"><label data-en="Step 4b — multi pay / payday (2-5 agents, ONE transaction)" data-id="Langkah 4b — multi pay / gajian (2-5 agen, SATU transaksi)">Step 4b — multi pay / payday (2-5 agents, ONE transaction)</label>
           <textarea id="batchList" rows="4" placeholder="0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15, 250&#10;0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF, 250" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box"></textarea></div>
-        <div class="note"><span data-en="One line per agent: address, salary. Each salary is encrypted separately and capped by the same encrypted cap. You confirm each transaction in your wallet; the batch stops if one fails." data-id="Satu baris per agen: alamat, gaji. Setiap gaji dienkripsi terpisah dan dibatasi cap terenkripsi yang sama. Kamu konfirmasi tiap transaksi di wallet; batch berhenti kalau satu gagal.">One line per agent: address, salary. Each salary is encrypted separately and capped by the same encrypted cap. You confirm each transaction in your wallet; the batch stops if one fails.</span></div>
-        <button class="cta" id="batchBtn"><span data-en="Encrypt & batch pay" data-id="Enkripsi & bayar batch">Encrypt &amp; batch pay</span> →</button>
+        <div class="note"><span data-en="One line per agent: address, salary. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday." data-id="Satu baris per agen: alamat, gaji. Semua gaji dienkripsi dalam satu proof dan dibayar dalam satu transaksi, masing-masing dibatasi cap terenkripsi yang sama. Satu konfirmasi wallet untuk seluruh gajian.">One line per agent: address, salary. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday.</span></div>
+        <button class="cta" id="batchBtn"><span data-en="Encrypt & multi pay" data-id="Enkripsi & multi pay">Encrypt &amp; batch pay</span> →</button>
       </div>
     </section>
 
@@ -665,10 +665,10 @@ window.RP={toast,get lang(){return lang;},go};
 /* Light live read; heavy Zama SDK bundle (6.4MB WASM) lazy-loads on first wallet action */
 (async()=>{try{
   const r=await fetch("https://bsc-testnet-rpc.publicnode.com",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:"0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9",data:"0x0937e68a"},"latest"]})});
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:"0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97",data:"0x0937e68a"},"latest"]})});
   const j=await r.json();document.querySelector("#payCount").textContent=parseInt(j.result,16);
   const cs=document.querySelector("#chainStatus");
-  if(cs)cs.innerHTML="Canonical contract <code>0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9</code> · paymentCount <b>"+parseInt(j.result,16)+"</b> ● LIVE<br>Connect wallet to load the on-chain module (Zama SDK).";
+  if(cs)cs.innerHTML="Canonical contract <code>0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97</code> · paymentCount <b>"+parseInt(j.result,16)+"</b> ● LIVE<br>Connect wallet to load the on-chain module (Zama SDK).";
 }catch(e){document.querySelector("#payCount").textContent="4";}})();
 let rpLoaded=false,rpLoading=null;
 document.addEventListener("click",async e=>{
