@@ -86,6 +86,8 @@ package.json              # dependensi rencana (belum di-install)
 - cUSDCMock (ERC-7984): `0xbD875FBC6048461f703691793049Da082CeF9e78`
 - Bukti end-to-end: cap terenkripsi 500, bayar tester 250 masuk, bayar 900 lewat cap jadi 0,
   decrypt totalPaid = 250, paymentCount = 4. Detail tx di `deployments-bsc-testnet.json`.
+- Live demo: https://ritualpay.vercel.app (Vercel, auto-deploy dari `master`,
+  header COOP/COEP aktif untuk Zama SDK).
 - Frontend on-chain: `frontend/index.html` + `frontend/src/onchain.js` (bundle
   `frontend/assets/onchain.js`, lazy-load saat aksi wallet pertama). Connect wallet
   injected (tanpa Reown), chain 97, baca paymentCount/handle live, deploy RitualPay
