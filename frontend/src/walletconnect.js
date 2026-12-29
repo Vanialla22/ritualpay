@@ -3,19 +3,26 @@
 // so the initial page load stays light. The project ID is a public
 // frontend identifier, not a secret.
 //
-// Session shape (add-chain fix): BSC mainnet (56) is the required anchor
-// chain because virtually every wallet already has it, so the session can
-// form even when the wallet does NOT have BSC testnet (97) yet. Chain 97
-// is optional in the proposal; after connect, ensureChain() in onchain.js
-// requests wallet_addEthereumChain + wallet_switchEthereumChain. If the
-// anchor session namespace does not cover eip155:97 (real OKX test:
-// switch fails, add refused as "User Reject" because the network already
-// exists), ensureChain reopens the session on the same pairing with 97
-// required — one extra approve prompt, no QR rescan. No transaction is ever sent on
-// 56: every write path runs ensureChain() and verifies eth_chainId == 97
-// first. wallet_switch/add stay optionalMethods (not required) so a
-// wallet that cannot add chains remotely still gets a session and the
-// manual-params fallback, instead of the whole connection being rejected.
+// Session shape (switch-first fix, real OKX tests 30 Dec): BOTH BSC
+// testnet (97) and BSC mainnet (56) are OPTIONAL chains in the first
+// proposal, 97 listed first, with no required chain. A wallet that
+// already has BSC testnet (Vanilla's OKX does) grants the eip155:97
+// namespace in the very first session, so wallet_switchEthereumChain
+// to 97 works immediately — switch only, no add-chain prompt, no
+// session reopen. A wallet without 97 still forms a session through
+// 56, and ensureChain() in onchain.js then offers
+// wallet_addEthereumChain, but ONLY when the switch failure actually
+// indicates the network is unknown to the wallet. Calling add-chain
+// on a wallet that already has the network is what produced OKX's
+// "Jaringan sudah ada" + "User Reject" in the earlier rounds, so the
+// order is: switch first, add only on proof the chain is missing.
+//
+// Because there is no required chain, getRpcConfig() in
+// @walletconnect/ethereum-provider zeroes the required methods/events,
+// so EVERY method/event RitualPay may call must be listed in
+// optionalMethods/optionalEvents — including eth_sendTransaction and
+// personal_sign. No transaction is ever sent on 56: every write path
+// runs ensureChain() and verifies eth_chainId == 97 first.
 import { EthereumProvider } from "@walletconnect/ethereum-provider";
 
 const PROJECT_ID = "e95fc89b0a43c173e350e8f48ee3fcee";
@@ -24,24 +31,22 @@ const RPC = "https://bsc-testnet-rpc.publicnode.com";
 export async function createWalletConnectProvider() {
   return EthereumProvider.init({
     projectId: PROJECT_ID,
-    chains: [56],
-    optionalChains: [97],
-    rpcMap: { 56: "https://bsc-dataseed.bnbchain.org", 97: RPC },
+    optionalChains: [97, 56],
+    rpcMap: { 97: RPC, 56: "https://bsc-dataseed.bnbchain.org" },
     showQrModal: true,
     qrModalOptions: {
       themeMode: "dark",
       themeVariables: { "--wcm-accent-color": "#f0b90b", "--wcm-z-index": "200" },
     },
-    // Required methods stay minimal so wallets accept the session;
-    // everything else RitualPay may call is requested as optional.
-    methods: ["eth_sendTransaction", "personal_sign"],
     optionalMethods: [
+      "eth_sendTransaction", "personal_sign",
       "eth_accounts", "eth_requestAccounts", "eth_call", "eth_getBalance",
       "eth_signTypedData", "eth_signTypedData_v3", "eth_signTypedData_v4",
       "wallet_switchEthereumChain", "wallet_addEthereumChain",
     ],
-    events: ["accountsChanged", "chainChanged"],
-    optionalEvents: ["message", "disconnect", "connect"],
+    optionalEvents: [
+      "accountsChanged", "chainChanged", "message", "disconnect", "connect",
+    ],
     metadata: {
       name: "RitualPay",
       description: "Confidential AI-agent payroll on BNB Smart Chain testnet, powered by Zama FHE.",

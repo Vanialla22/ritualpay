@@ -372,10 +372,23 @@ async function currentChainId() {
   return parseInt(id, 16);
 }
 const onTestnet = async () => await currentChainId().catch(() => null) === CHAIN_ID;
+/* Error kinds so the final toast tells the truth:
+   "manual"  = chain unknown to the wallet AND add-chain failed
+               -> manual params + copy button is the right help.
+   "session" = chain exists (or may exist) but the WalletConnect
+               session/switch failed, incl. "Connection request
+               reset" -> Try again repeats the connect stage;
+               NEVER tell the user to add a network that is
+               already in their wallet. */
+function chainError(kind, cause) {
+  const e = new Error(errText(cause));
+  e.rpKind = kind; e.rpCause = cause;
+  return e;
+}
 function manualChainHelp(cause) {
   const msg = L(
-    "This wallet could not add BSC testnet automatically — add it manually in the wallet app (chain 97, RPC " + RPC + ", symbol tBNB), then tap Connect again. (" + errText(cause) + ")",
-    "Wallet ini tidak bisa menambah BSC testnet otomatis — tambahkan manual di aplikasi wallet (chain 97, RPC " + RPC + ", simbol tBNB), lalu ketuk Connect lagi. (" + errText(cause) + ")");
+    "BSC testnet is not in this wallet yet and could not be added automatically — add it manually in the wallet app (chain 97, RPC " + RPC + ", symbol tBNB), then tap Connect again. (" + errText(cause) + ")",
+    "BSC testnet belum ada di wallet ini dan tidak bisa ditambah otomatis — tambahkan manual di aplikasi wallet (chain 97, RPC " + RPC + ", simbol tBNB), lalu ketuk Connect lagi. (" + errText(cause) + ")");
   // Re-show as an action toast after the caller's error toast, so the
   // copy button is not overwritten; manual add is never a dead end.
   setTimeout(() => toastAction(msg, L("Copy network params", "Salin parameter jaringan"), async () => {
@@ -386,7 +399,7 @@ function manualChainHelp(cause) {
       toast(L("Network params copied ✓", "Parameter jaringan disalin ✓"));
     } catch (_) { toast(RPC); }
   }), 80);
-  return new Error(msg);
+  return chainError("manual", new Error(msg));
 }
 async function trySwitch() {
   try {
@@ -394,60 +407,101 @@ async function trySwitch() {
   } catch (e) { return e; }
   return await onTestnet() ? null : new Error("chain still not 97 after switch");
 }
-/* WalletConnect stage 2 (real OKX test, 30 Dec): the anchor session
-   (required 56, optional 97) may not cover eip155:97, so switch fails
-   and add-chain is refused with "User Reject" because the network
-   already exists in the wallet. Reopen the session on the SAME pairing
-   with 97 as the required chain — the wallet app gets one more approve
-   prompt, no QR rescan — then switch/verify as usual. */
+/* How we tell WHY a switch failed (switch-first principle: if the
+   network already exists, the wallet must only switch — calling
+   wallet_addEthereumChain on an existing network is what made OKX
+   answer "Jaringan sudah ada" / "User Reject"):
+   1. Session namespace evidence: if the WalletConnect session
+      granted eip155:97, the wallet HAS the network. A switch
+      failure then is a session/switch problem, never a missing
+      network -> do NOT add; repair the session instead.
+   2. Error evidence: code 4902 or an unrecognized/unknown-chain
+      message means the wallet does not know chain 97 -> add-chain
+      is correct.
+   3. No eip155:97 grant + no unknown-chain error: the wallet most
+      likely lacks the network (it could not grant what it does not
+      have), so add-chain is the probe; if the wallet then refuses
+      as already-exists / "User Reject", fall through to session
+      repair, not manual instructions. */
+const isUnknownChain = e =>
+  e?.code === 4902 ||
+  /unrecognized chain|unknown chain|chain (id )?(is )?(not|un)(added|found|supported|recognized)|network (is )?not (found|added|supported)|4902/i
+    .test(String(e?.message || e));
+const isAlreadyExists = e =>
+  /already (exists|added)|jaringan sudah ada/i.test(String(e?.message || e));
 let wcProvider = null, wcConnecting = false, wcAccounts = null;
-async function reopenWcSessionOnTestnet() {
-  const pairingTopic = wcProvider.session?.pairingTopic;
-  toast(L("BSC testnet is in your wallet — approve once more in the wallet app to finish connecting on testnet…",
-          "BSC testnet sudah ada di wallet kamu — setujui sekali lagi di aplikasi wallet untuk menyelesaikan koneksi testnet…"));
+const wcSessionGrantsTestnet = () => {
+  const ns = wcProvider?.session?.namespaces?.eip155;
+  return !!(ns?.chains?.includes("eip155:" + CHAIN_ID) ||
+            ns?.accounts?.some(a => a.startsWith("eip155:" + CHAIN_ID + ":")));
+};
+/* Session repair WITHOUT the round-3 trap: disconnect() first and
+   then connect({pairingTopic}) reused a pairing the disconnect had
+   just torn down, the modal closed with no session, and the
+   provider rejected "Connection request reset". Instead: drop the
+   old session, then connect() with NO pairingTopic so a fresh
+   pairing + the normal wallet-picker modal runs (the exact flow
+   that worked for the first connect on the real phone), now with
+   97 required because the network is known to exist in the wallet
+   by this point. The user taps their wallet app once more and
+   approves; no manual QR scan on the same phone. */
+async function repairWcSessionOnTestnet() {
+  toast(L("BSC testnet is in your wallet — pick your wallet app once more and approve to finish on testnet…",
+          "BSC testnet sudah ada di wallet kamu — pilih aplikasi wallet sekali lagi dan setujui untuk menyelesaikan koneksi testnet…"));
   await wcProvider.disconnect().catch(() => {});
   await wcProvider.connect({
     chains: [CHAIN_ID], optionalChains: [56],
     rpcMap: { [CHAIN_ID]: RPC, 56: "https://bsc-dataseed.bnbchain.org" },
-    pairingTopic,
   });
   wcAccounts = await wcProvider.enable();
   ethereum = wcProvider;
 }
 async function ensureChain() {
   if (await onTestnet()) return;
+  const isWc = !!(wcProvider && ethereum === wcProvider);
+  // 1) SWITCH FIRST. With the optional [97, 56] proposal a wallet
+  //    that already has BSC testnet granted eip155:97 up front, so
+  //    this is the only prompt such a wallet ever sees.
   toast(L("Switching to BSC testnet — approve in your wallet…",
           "Pindah ke BSC testnet — setujui di wallet kamu…"));
   let lastErr = await trySwitch();
   if (!lastErr) return;
-  // Switch failed (4902 unknown chain, WalletConnect namespace without
-  // eip155:97, OKX-style codes…). Offer the chain; a wallet that does
-  // not have BSC testnet yet gets the add prompt here.
-  toast(L("Adding BSC testnet to your wallet — approve in your wallet app…",
-          "Menambah BSC testnet ke wallet kamu — setujui di aplikasi wallet…"));
-  try {
-    await ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] });
-  } catch (e) {
-    // Do NOT give up here: OKX refuses the add with "User Reject" when
-    // the network ALREADY exists (verified on a real phone), and other
-    // wallets use their own already-exists errors. Either way the chain
-    // may now be present, so fall through to another switch attempt.
-    lastErr = e;
-  }
-  if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
-  lastErr = await trySwitch() || lastErr;
-  if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
-  // Still not on 97: for WalletConnect the session namespace is the
-  // likely blocker, so reopen the session requiring 97 (stage 2 above).
-  if (wcProvider && ethereum === wcProvider) {
+  if (isUserRejection(lastErr) && (!isWc || wcSessionGrantsTestnet()))
+    throw chainError("cancelled", lastErr);
+  // 2) Decide add vs session-repair from the evidence above.
+  const grants97 = isWc && wcSessionGrantsTestnet();
+  if (!grants97) {
+    // No 97 grant (or injected wallet): switch failure indicates
+    // the network is unknown/missing -> add-chain is correct here.
+    toast(L("Adding BSC testnet to your wallet — approve in your wallet app…",
+            "Menambah BSC testnet ke wallet kamu — setujui di aplikasi wallet…"));
+    let addErr = null;
     try {
-      await reopenWcSessionOnTestnet();
-    } catch (e) { throw manualChainHelp(e); }
+      await ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] });
+    } catch (e) { addErr = e; }
+    if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
+    lastErr = await trySwitch() || addErr || lastErr;
+    if (!lastErr || await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
+    if (!isWc) throw manualChainHelp(addErr || lastErr);
+    if (addErr && !isAlreadyExists(addErr) && !isUserRejection(addErr) &&
+        isUnknownChain(lastErr))
+      throw manualChainHelp(addErr);
+    // Add refused as already-exists/"User Reject", or added fine but
+    // the session still cannot switch: network exists, session is
+    // the blocker -> repair the session below.
+    lastErr = addErr || lastErr;
+  }
+  // 3) Network exists, session/switch is the problem. Never add.
+  if (isWc) {
+    try {
+      await repairWcSessionOnTestnet();
+    } catch (e) { throw chainError("session", e); }
     if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
     lastErr = await trySwitch() || lastErr;
-    if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
+    if (!lastErr || await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
+    throw chainError("session", lastErr);
   }
-  throw manualChainHelp(lastErr || new Error("chain still not 97 after add/switch"));
+  throw manualChainHelp(lastErr);
 }
 async function connect(btn) {
   ethereum = pickInjected();
@@ -491,7 +545,7 @@ async function connectWalletConnect(btn) {
     wcAccounts = await wcProvider.enable(); // QR / deep-link modal; rejects if user closes it
     if (!wcAccounts?.length) throw new Error(L("No account returned by wallet", "Wallet tidak mengembalikan akun"));
     ethereum = wcProvider;
-    await ensureChain(); // may reopen the session on 97; wcAccounts refreshes there
+    await ensureChain(); // switch-first; may repair the session on 97, wcAccounts refreshes there
     account = ethers.getAddress(wcAccounts[0]);
     signer = await new ethers.BrowserProvider(ethereum).getSigner();
     sdk = null; // rebuilt lazily with this wallet
@@ -504,7 +558,21 @@ async function connectWalletConnect(btn) {
     return account;
   } catch (e) {
     const m = String(e?.message || e);
-    if (/connection request reset|modal closed|user reject|denied/i.test(m))
+    if (e?.rpKind === "manual") {
+      toast(errText(e)); // manualChainHelp re-shows with Copy params
+    } else if (e?.rpKind === "session" || /connection request reset/i.test(m)) {
+      // Session/switch failure (incl. modal reset): the network may
+      // already be in the wallet, so NEVER say "add it manually".
+      // Try again repeats the whole WalletConnect stage for real.
+      setTimeout(() => toastAction(
+        L("WalletConnect session did not finish switching to BSC testnet (" + errText(e) + "). The network is already in your wallet — just try again and approve in the wallet app.",
+          "Sesi WalletConnect belum selesai pindah ke BSC testnet (" + errText(e) + "). Jaringannya sudah ada di wallet kamu — coba lagi saja dan setujui di aplikasi wallet."),
+        L("Try again", "Coba lagi"),
+        () => connectWalletConnect(cb)), 80);
+      toast(L("WalletConnect session needs another try…",
+              "Sesi WalletConnect perlu dicoba lagi…"));
+    } else if (e?.rpKind === "cancelled" ||
+               /modal closed|user reject|denied/i.test(m))
       toast(L("WalletConnect cancelled — tap Connect to try again.",
               "WalletConnect dibatalkan — ketuk Connect untuk coba lagi."));
     else toast(L("WalletConnect failed: ", "WalletConnect gagal: ") + errText(e));
