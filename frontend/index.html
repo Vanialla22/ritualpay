@@ -701,7 +701,7 @@ window.RP={toast,toastAction,get lang(){return lang;},go};
   const j=await r.json();document.querySelector("#payCount").textContent=parseInt(j.result,16);
   const cs=document.querySelector("#chainStatus");
   if(cs)cs.innerHTML="Canonical contract <code>0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97</code> · paymentCount <b>"+parseInt(j.result,16)+"</b> ● LIVE<br>Connect wallet to load the on-chain module (Zama SDK).";
-}catch(e){document.querySelector("#payCount").textContent="4";}})();
+}catch(e){document.querySelector("#payCount").textContent="—";}})();
 let rpLoaded=false,rpLoading=null;
 document.addEventListener("click",async e=>{
   const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#batchBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#importBtn,#signDecrypt");
