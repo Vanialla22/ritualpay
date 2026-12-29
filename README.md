@@ -37,6 +37,7 @@ RitualPay uses Zama's FHE technology and ERC-7984 confidential tokens on BNB Cha
 - **Single payments and batch payments:** pay one agent or pay 2–5 agents in a single transaction.
 - **Selective disclosure:** the employer, the recipient agent, and an explicitly authorized auditor can decrypt permitted information.
 - **Wallet-controlled transactions:** users approve transactions with their own wallet. The frontend does not collect private keys.
+- **One Connect button, two ways in:** the Connect menu offers a browser wallet (injected, e.g. MetaMask/Trust) or WalletConnect (Reown) to scan a QR / pick a wallet app from a normal mobile browser. WalletConnect loads as a separate lazy bundle only when chosen, and both paths feed the same signer, so every feature works either way. BSC testnet (97) only.
 
 ### How the cap works
 
@@ -230,6 +231,18 @@ npx -y esbuild frontend/src/onchain.js \
   --target=es2022 \
   --alias:node:url=./frontend/src/node-url-shim.js \
   --outfile=frontend/assets/onchain.js
+
+# WalletConnect (Reown) provider — separate lazy bundle, fetched only
+# when the user picks WalletConnect in the Connect dropdown.
+npx -y esbuild frontend/src/walletconnect.js \
+  --bundle \
+  --minify \
+  --format=esm \
+  --platform=browser \
+  --target=es2022 \
+  --define:process.env.NODE_ENV='"production"' \
+  --alias:node:url=./frontend/src/node-url-shim.js \
+  --outfile=frontend/assets/walletconnect.js
 ```
 
 ## What's next

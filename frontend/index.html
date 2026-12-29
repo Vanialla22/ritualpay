@@ -184,6 +184,17 @@ main{padding:22px 30px 40px;min-width:0}
 .addr code{color:var(--yellow);font-size:12.5px;word-break:break-all;flex:1}
 .copy-btn{border:1px solid var(--line2);padding:7px 13px;border-radius:999px;font-size:12px;font-weight:800;color:var(--text)}
 .copy-btn:hover{background:#1e1e18}
+.topbar{position:relative}
+.connect-wrap{display:inline-flex}
+.connect-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:130;width:320px;max-width:calc(100vw - 24px);
+  background:#171712;border:1px solid var(--line2);border-radius:16px;padding:8px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.connect-menu[hidden]{display:none}
+.connect-opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;border-radius:12px;color:var(--text);background:transparent;border:0;cursor:pointer}
+.connect-opt:hover,.connect-opt:focus-visible{background:#22221a;outline:none}
+.connect-opt .co-ic{font-size:22px;flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:rgba(240,185,11,.12)}
+.connect-opt .co-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.connect-opt b{font-size:14.5px}
+.connect-opt small{color:var(--muted);font-size:12px;line-height:1.35}
 footer{color:var(--muted2);font-size:12.5px;text-align:center;margin-top:28px;line-height:1.7}
 footer b{color:var(--yellow)}
 /* forms */
@@ -345,7 +356,19 @@ footer b{color:var(--yellow)}
         <button id="langEn" class="active">EN</button><button id="langId">ID</button>
       </div>
       <button class="copy-btn" id="mcpBtn" title="AI agent payroll via MCP">🤖 MCP</button>
-      <button class="copy-btn" id="connectBtn" data-en="Connect wallet" data-id="Sambungkan wallet">Connect wallet</button>
+      <span class="connect-wrap">
+        <button class="copy-btn" id="connectBtn" aria-haspopup="menu" aria-expanded="false"><span data-en="Connect wallet" data-id="Sambungkan wallet">Connect wallet</span> <span aria-hidden="true">▾</span></button>
+        <div class="connect-menu" id="connectMenu" role="menu" hidden>
+          <button class="connect-opt" id="connectInjected" role="menuitem">
+            <span class="co-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0b90b" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16.5 15h.01"/></svg></span>
+            <span class="co-tx"><b data-en="Browser wallet" data-id="Wallet browser">Browser wallet</b><small id="injectedSub" data-en="MetaMask / Trust extension or in-app browser" data-id="Ekstensi MetaMask / Trust atau browser dalam wallet">MetaMask / Trust extension or in-app browser</small></span>
+          </button>
+          <button class="connect-opt" id="connectWC" role="menuitem">
+            <span class="co-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0b90b" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg></span>
+            <span class="co-tx"><b>WalletConnect</b><small data-en="Scan QR or pick a wallet app (Reown)" data-id="Scan QR atau pilih aplikasi wallet (Reown)">Scan QR or pick a wallet app (Reown)</small></span>
+          </button>
+        </div>
+      </span>
     </div>
 
     <div id="judgeBanner" hidden style="margin-top:16px;border:1px solid var(--yellow);border-radius:16px;padding:16px 18px;background:#141207">
@@ -704,7 +727,7 @@ window.RP={toast,toastAction,get lang(){return lang;},go};
 }catch(e){document.querySelector("#payCount").textContent="—";}})();
 let rpLoaded=false,rpLoading=null;
 document.addEventListener("click",async e=>{
-  const btn=e.target.closest("#connectBtn,#deployBtn,#wrapBtn,#capBtn,#execBtn,#batchBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#importBtn,#signDecrypt");
+  const btn=e.target.closest("#connectInjected,#connectWC,#deployBtn,#wrapBtn,#capBtn,#execBtn,#batchBtn,#auditorBtn,#lookupBtn,#useCanonicalBtn,#importBtn,#signDecrypt");
   if(!btn||rpLoaded)return;
   if(btn.id==="execBtn"){
     const a=document.querySelector("#payAddr")?.value.trim()||"";
@@ -925,6 +948,31 @@ node mcp/ritualpay-mcp.mjs</pre>
       out.textContent="ritualpay_status ✓\ncontract: 0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97\nchain: BSC testnet (97)\npaymentCount: "+count+"\n(no wallet connected — read-only test)";
     }catch(e){ out.textContent="Test failed: "+e.message; }
   };
+})();
+/* One Connect button -> dropdown: Browser wallet (injected) or WalletConnect.
+   Toggle is instant (no heavy module); picking an option lazy-loads onchain.js. */
+(function(){
+  var btn=document.getElementById("connectBtn"), menu=document.getElementById("connectMenu");
+  if(!btn||!menu) return;
+  function close(){ menu.hidden=true; btn.setAttribute("aria-expanded","false"); }
+  btn.addEventListener("click",function(e){
+    e.stopPropagation();
+    var open=menu.hidden;
+    if(open){
+      var sub=document.getElementById("injectedSub");
+      if(sub && !window.ethereum){
+        sub.textContent = document.documentElement.lang==="id"
+          ? "Tidak terdeteksi di browser ini — pakai WalletConnect"
+          : "Not detected in this browser — use WalletConnect";
+      }
+    }
+    menu.hidden=!open; btn.setAttribute("aria-expanded",String(open));
+  });
+  menu.addEventListener("click",function(){ close(); });
+  document.addEventListener("click",function(e){
+    if(!menu.hidden && !e.target.closest(".connect-wrap")) close();
+  });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") close(); });
 })();
 </script>
 </body>

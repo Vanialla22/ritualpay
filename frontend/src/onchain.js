@@ -349,7 +349,10 @@ export async function refreshReads(announce = false) {
   }
 }
 
-/* ---------- wallet connect (injected only, no Reown) ---------- */
+/* ---------- wallet connect: one button, dropdown choice ----------
+   Browser wallet (injected) OR WalletConnect (Reown, lazy bundle).
+   Both feed the same ethereum/signer/account so every feature below
+   works identically through either provider. */
 function pickInjected() {
   if (!window.ethereum) return null;
   const list = window.ethereum.providers;
@@ -363,18 +366,29 @@ async function ensureChain() {
   try {
     await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
   } catch (e) {
-    if (e.code === 4902) await ethereum.request({ method: "wallet_addEthereumChain", params: [{
-      chainId: CHAIN_HEX, chainName: "BNB Smart Chain Testnet",
-      nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
-      rpcUrls: [RPC], blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
-    else throw e;
+    if (e.code === 4902) {
+      try {
+        await ethereum.request({ method: "wallet_addEthereumChain", params: [{
+          chainId: CHAIN_HEX, chainName: "BNB Smart Chain Testnet",
+          nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
+          rpcUrls: [RPC], blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
+      } catch (e2) {
+        // Some WalletConnect wallets cannot add chains remotely.
+        throw new Error(L(
+          "This wallet could not add BSC testnet automatically — add chain 97 in the wallet app, then try again. (" + errText(e2) + ")",
+          "Wallet ini tidak bisa menambah BSC testnet otomatis — tambahkan chain 97 di aplikasi wallet, lalu coba lagi. (" + errText(e2) + ")"));
+      }
+    } else if (e.code === 4001 || /rejected|denied/i.test(String(e.message || e))) throw e;
+    else throw new Error(L(
+      "Could not switch to BSC testnet (97) — switch network in the wallet app, then try again. (" + errText(e) + ")",
+      "Tidak bisa pindah ke BSC testnet (97) — ganti jaringan di aplikasi wallet, lalu coba lagi. (" + errText(e) + ")"));
   }
 }
 async function connect(btn) {
   ethereum = pickInjected();
   if (!ethereum) {
-    toast(L("No injected wallet found — open in MetaMask/Trust browser or install a wallet extension.",
-            "Wallet injected tidak ditemukan — buka di browser MetaMask/Trust atau pasang ekstensi wallet."));
+    toast(L("No browser wallet found — pick WalletConnect in the Connect menu to scan with your wallet app.",
+            "Wallet browser tidak ditemukan — pilih WalletConnect di menu Connect untuk scan pakai aplikasi wallet."));
     return null;
   }
   busy(btn, true, L("Connecting…", "Menyambung…"));
@@ -396,9 +410,61 @@ async function connect(btn) {
   finally { busy(btn, false);
     if (account) { const cb = $("#connectBtn"); if (cb) cb.textContent = "● " + short(account); } }
 }
+let wcProvider = null, wcConnecting = false;
+async function connectWalletConnect(btn) {
+  if (wcConnecting) return null;
+  wcConnecting = true;
+  const cb = $("#connectBtn");
+  busy(cb, true, L("WalletConnect…", "WalletConnect…"));
+  toast(L("Opening WalletConnect — scan the QR or pick your wallet app…",
+          "Membuka WalletConnect — scan QR atau pilih aplikasi wallet…"));
+  try {
+    if (!wcProvider) {
+      // Separate lazy bundle; only downloaded on this click.
+      const mod = await import(new URL("./walletconnect.js", import.meta.url).href);
+      wcProvider = await mod.createWalletConnectProvider();
+    }
+    const accounts = await wcProvider.enable(); // QR / deep-link modal; rejects if user closes it
+    if (!accounts?.length) throw new Error(L("No account returned by wallet", "Wallet tidak mengembalikan akun"));
+    ethereum = wcProvider;
+    await ensureChain();
+    account = ethers.getAddress(accounts[0]);
+    signer = await new ethers.BrowserProvider(ethereum).getSigner();
+    sdk = null; // rebuilt lazily with this wallet
+    if (cb) cb.textContent = "● " + short(account);
+    toast(L("WalletConnect connected", "WalletConnect tersambung") + " " + short(account) + " · BSC testnet ✓");
+    ethereum.on?.("accountsChanged", () => location.reload());
+    ethereum.on?.("chainChanged", () => location.reload());
+    ethereum.on?.("disconnect", () => location.reload());
+    await refreshReads();
+    return account;
+  } catch (e) {
+    const m = String(e?.message || e);
+    if (/connection request reset|modal closed|user rejected|denied/i.test(m))
+      toast(L("WalletConnect cancelled — tap Connect to try again.",
+              "WalletConnect dibatalkan — ketuk Connect untuk coba lagi."));
+    else toast(L("WalletConnect failed: ", "WalletConnect gagal: ") + errText(e));
+    // Drop a half-open session so the next attempt starts clean;
+    // keep the provider instance (modal web components) reusable.
+    if (wcProvider && !wcProvider.session) { try { await wcProvider.disconnect(); } catch (_) {} }
+    return null;
+  } finally {
+    wcConnecting = false;
+    busy(cb, false);
+    if (account && cb) cb.textContent = "● " + short(account);
+  }
+}
 async function requireWallet(btn) {
   if (account && signer) { await ensureChain(); return true; }
-  return !!(await connect(btn));
+  if (pickInjected()) return !!(await connect(btn));
+  // No injected wallet: open the one-button dropdown so the user can
+  // pick WalletConnect instead of hitting a dead end.
+  const menu = $("#connectMenu");
+  if (menu) menu.hidden = false;
+  toast(L("Pick WalletConnect to connect your wallet app.",
+          "Pilih WalletConnect untuk menyambungkan aplikasi wallet."));
+  $("#connectBtn")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  return false;
 }
 function getSdk() {
   if (!sdk) sdk = new ZamaSDK(createConfig({
@@ -772,7 +838,8 @@ async function lookupAgent(btn) {
 
 /* ---------- wiring ---------- */
 function wire() {
-  $("#connectBtn")?.addEventListener("click", e => connect(e.currentTarget));
+  $("#connectInjected")?.addEventListener("click", e => connect(e.currentTarget));
+  $("#connectWC")?.addEventListener("click", e => connectWalletConnect(e.currentTarget));
   $("#deployBtn")?.addEventListener("click", e => deployMine(e.currentTarget));
   $("#importBtn")?.addEventListener("click", e => importContract(e.currentTarget));
   $("#wrapBtn")?.addEventListener("click", e => fundWrap(e.currentTarget));
