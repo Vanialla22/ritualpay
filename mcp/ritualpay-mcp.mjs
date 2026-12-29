@@ -35,6 +35,10 @@ function wallet() { // lazy: key only read when a paying tool runs
   return _wallet;
 }
 function ritual() { wallet(); return _ritual; }
+async function assertCap() {
+  const cap = await ritualRead.salaryCap();
+  if (!cap || /^0x0+$/.test(cap)) throw new Error("Salary cap not set yet — run ritualpay_set_cap first");
+}
 async function assertEmployer() {
   const employer = await ritualRead.employer();
   if (wallet().address.toLowerCase() !== employer.toLowerCase())
@@ -94,7 +98,7 @@ async function callTool(name, args = {}) {
   }
   if (name === "ritualpay_pay_agent") {
     const micro = checkRow(args.address, args.amount);
-    await assertEmployer();
+    await assertEmployer(); await assertCap();
     const enc = await encrypt([micro]);
     const tx = await ritual().pay(args.address, enc.handles[0], enc.proof, { gasLimit: 1_200_000n });
     const rc = await tx.wait();
@@ -105,7 +109,7 @@ async function callTool(name, args = {}) {
     const rows = args.rows || [];
     if (rows.length < 2 || rows.length > 5) throw new Error("Multi pay needs 2-5 agents");
     const micros = rows.map(r => checkRow(r.address, r.amount));
-    await assertEmployer();
+    await assertEmployer(); await assertCap();
     const enc = await encrypt(micros);
     const tx = await ritual().payBatch(rows.map(r => r.address), enc.handles, enc.proof,
       { gasLimit: BigInt(700_000 + rows.length * 800_000) });
