@@ -360,29 +360,65 @@ function pickInjected() {
     return list.find(p => p.isMetaMask) || list.find(p => p.isTrust) || list[0];
   return window.ethereum;
 }
-async function ensureChain() {
+const CHAIN_PARAMS = {
+  chainId: CHAIN_HEX, chainName: "BNB Smart Chain Testnet",
+  nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
+  rpcUrls: [RPC], blockExplorerUrls: ["https://testnet.bscscan.com"] };
+const isUserRejection = e =>
+  e?.code === 4001 || /user rejected|rejected the request|denied|user cancel/i.test(String(e?.message || e));
+async function currentChainId() {
   const id = await ethereum.request({ method: "eth_chainId" });
-  if (parseInt(id, 16) === CHAIN_ID) return;
+  return parseInt(id, 16);
+}
+function manualChainHelp(cause) {
+  const msg = L(
+    "This wallet could not add BSC testnet automatically — add it manually in the wallet app (chain 97, RPC " + RPC + ", symbol tBNB), then tap Connect again. (" + errText(cause) + ")",
+    "Wallet ini tidak bisa menambah BSC testnet otomatis — tambahkan manual di aplikasi wallet (chain 97, RPC " + RPC + ", simbol tBNB), lalu ketuk Connect lagi. (" + errText(cause) + ")");
+  // Re-show as an action toast after the caller's error toast, so the
+  // copy button is not overwritten; manual add is never a dead end.
+  setTimeout(() => toastAction(msg, L("Copy network params", "Salin parameter jaringan"), async () => {
+    try {
+      await navigator.clipboard.writeText(
+        "Network: BNB Smart Chain Testnet\nChain ID: 97\nRPC: " + RPC +
+        "\nSymbol: tBNB\nExplorer: https://testnet.bscscan.com");
+      toast(L("Network params copied ✓", "Parameter jaringan disalin ✓"));
+    } catch (_) { toast(RPC); }
+  }), 80);
+  return new Error(msg);
+}
+async function ensureChain() {
+  if (await currentChainId() === CHAIN_ID) return;
+  toast(L("Switching to BSC testnet — approve in your wallet…",
+          "Pindah ke BSC testnet — setujui di wallet kamu…"));
   try {
     await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
   } catch (e) {
-    if (e.code === 4902) {
-      try {
-        await ethereum.request({ method: "wallet_addEthereumChain", params: [{
-          chainId: CHAIN_HEX, chainName: "BNB Smart Chain Testnet",
-          nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
-          rpcUrls: [RPC], blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
-      } catch (e2) {
-        // Some WalletConnect wallets cannot add chains remotely.
-        throw new Error(L(
-          "This wallet could not add BSC testnet automatically — add chain 97 in the wallet app, then try again. (" + errText(e2) + ")",
-          "Wallet ini tidak bisa menambah BSC testnet otomatis — tambahkan chain 97 di aplikasi wallet, lalu coba lagi. (" + errText(e2) + ")"));
-      }
-    } else if (e.code === 4001 || /rejected|denied/i.test(String(e.message || e))) throw e;
-    else throw new Error(L(
-      "Could not switch to BSC testnet (97) — switch network in the wallet app, then try again. (" + errText(e) + ")",
-      "Tidak bisa pindah ke BSC testnet (97) — ganti jaringan di aplikasi wallet, lalu coba lagi. (" + errText(e) + ")"));
+    if (isUserRejection(e)) throw e;
+    // Any other switch failure (4902 unknown chain, unsupported method,
+    // WalletConnect-specific codes…) falls through to adding the chain:
+    // a wallet that does not have BSC testnet yet must be offered it.
   }
+  if (await currentChainId().catch(() => null) === CHAIN_ID) return;
+  toast(L("Adding BSC testnet to your wallet — approve in your wallet app…",
+          "Menambah BSC testnet ke wallet kamu — setujui di aplikasi wallet…"));
+  try {
+    await ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] });
+  } catch (e) {
+    if (isUserRejection(e)) throw e;
+    throw manualChainHelp(e);
+  }
+  // Some wallets add the chain without switching to it.
+  if (await currentChainId().catch(() => null) !== CHAIN_ID) {
+    try {
+      await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
+    } catch (e) {
+      if (isUserRejection(e)) throw e;
+      throw manualChainHelp(e);
+    }
+  }
+  if (await currentChainId().catch(() => null) !== CHAIN_ID)
+    throw manualChainHelp(new Error("chain still not 97 after add/switch"));
+  toast(L("BSC testnet ready ✓", "BSC testnet siap ✓"));
 }
 async function connect(btn) {
   ethereum = pickInjected();
