@@ -365,11 +365,13 @@ const CHAIN_PARAMS = {
   nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
   rpcUrls: [RPC], blockExplorerUrls: ["https://testnet.bscscan.com"] };
 const isUserRejection = e =>
-  e?.code === 4001 || /user rejected|rejected the request|denied|user cancel/i.test(String(e?.message || e));
+  e?.code === 4001 ||
+  /user reject|rejected the request|denied|user cancel/i.test(String(e?.message || e));
 async function currentChainId() {
   const id = await ethereum.request({ method: "eth_chainId" });
   return parseInt(id, 16);
 }
+const onTestnet = async () => await currentChainId().catch(() => null) === CHAIN_ID;
 function manualChainHelp(cause) {
   const msg = L(
     "This wallet could not add BSC testnet automatically — add it manually in the wallet app (chain 97, RPC " + RPC + ", symbol tBNB), then tap Connect again. (" + errText(cause) + ")",
@@ -386,39 +388,66 @@ function manualChainHelp(cause) {
   }), 80);
   return new Error(msg);
 }
-async function ensureChain() {
-  if (await currentChainId() === CHAIN_ID) return;
-  toast(L("Switching to BSC testnet — approve in your wallet…",
-          "Pindah ke BSC testnet — setujui di wallet kamu…"));
+async function trySwitch() {
   try {
     await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
-  } catch (e) {
-    if (isUserRejection(e)) throw e;
-    // Any other switch failure (4902 unknown chain, unsupported method,
-    // WalletConnect-specific codes…) falls through to adding the chain:
-    // a wallet that does not have BSC testnet yet must be offered it.
-  }
-  if (await currentChainId().catch(() => null) === CHAIN_ID) return;
+  } catch (e) { return e; }
+  return await onTestnet() ? null : new Error("chain still not 97 after switch");
+}
+/* WalletConnect stage 2 (real OKX test, 30 Dec): the anchor session
+   (required 56, optional 97) may not cover eip155:97, so switch fails
+   and add-chain is refused with "User Reject" because the network
+   already exists in the wallet. Reopen the session on the SAME pairing
+   with 97 as the required chain — the wallet app gets one more approve
+   prompt, no QR rescan — then switch/verify as usual. */
+let wcProvider = null, wcConnecting = false, wcAccounts = null;
+async function reopenWcSessionOnTestnet() {
+  const pairingTopic = wcProvider.session?.pairingTopic;
+  toast(L("BSC testnet is in your wallet — approve once more in the wallet app to finish connecting on testnet…",
+          "BSC testnet sudah ada di wallet kamu — setujui sekali lagi di aplikasi wallet untuk menyelesaikan koneksi testnet…"));
+  await wcProvider.disconnect().catch(() => {});
+  await wcProvider.connect({
+    chains: [CHAIN_ID], optionalChains: [56],
+    rpcMap: { [CHAIN_ID]: RPC, 56: "https://bsc-dataseed.bnbchain.org" },
+    pairingTopic,
+  });
+  wcAccounts = await wcProvider.enable();
+  ethereum = wcProvider;
+}
+async function ensureChain() {
+  if (await onTestnet()) return;
+  toast(L("Switching to BSC testnet — approve in your wallet…",
+          "Pindah ke BSC testnet — setujui di wallet kamu…"));
+  let lastErr = await trySwitch();
+  if (!lastErr) return;
+  // Switch failed (4902 unknown chain, WalletConnect namespace without
+  // eip155:97, OKX-style codes…). Offer the chain; a wallet that does
+  // not have BSC testnet yet gets the add prompt here.
   toast(L("Adding BSC testnet to your wallet — approve in your wallet app…",
           "Menambah BSC testnet ke wallet kamu — setujui di aplikasi wallet…"));
   try {
     await ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] });
   } catch (e) {
-    if (isUserRejection(e)) throw e;
-    throw manualChainHelp(e);
+    // Do NOT give up here: OKX refuses the add with "User Reject" when
+    // the network ALREADY exists (verified on a real phone), and other
+    // wallets use their own already-exists errors. Either way the chain
+    // may now be present, so fall through to another switch attempt.
+    lastErr = e;
   }
-  // Some wallets add the chain without switching to it.
-  if (await currentChainId().catch(() => null) !== CHAIN_ID) {
+  if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
+  lastErr = await trySwitch() || lastErr;
+  if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
+  // Still not on 97: for WalletConnect the session namespace is the
+  // likely blocker, so reopen the session requiring 97 (stage 2 above).
+  if (wcProvider && ethereum === wcProvider) {
     try {
-      await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
-    } catch (e) {
-      if (isUserRejection(e)) throw e;
-      throw manualChainHelp(e);
-    }
+      await reopenWcSessionOnTestnet();
+    } catch (e) { throw manualChainHelp(e); }
+    if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
+    lastErr = await trySwitch() || lastErr;
+    if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
   }
-  if (await currentChainId().catch(() => null) !== CHAIN_ID)
-    throw manualChainHelp(new Error("chain still not 97 after add/switch"));
-  toast(L("BSC testnet ready ✓", "BSC testnet siap ✓"));
+  throw manualChainHelp(lastErr || new Error("chain still not 97 after add/switch"));
 }
 async function connect(btn) {
   ethereum = pickInjected();
@@ -446,7 +475,6 @@ async function connect(btn) {
   finally { busy(btn, false);
     if (account) { const cb = $("#connectBtn"); if (cb) cb.textContent = "● " + short(account); } }
 }
-let wcProvider = null, wcConnecting = false;
 async function connectWalletConnect(btn) {
   if (wcConnecting) return null;
   wcConnecting = true;
@@ -460,11 +488,11 @@ async function connectWalletConnect(btn) {
       const mod = await import(new URL("./walletconnect.js", import.meta.url).href);
       wcProvider = await mod.createWalletConnectProvider();
     }
-    const accounts = await wcProvider.enable(); // QR / deep-link modal; rejects if user closes it
-    if (!accounts?.length) throw new Error(L("No account returned by wallet", "Wallet tidak mengembalikan akun"));
+    wcAccounts = await wcProvider.enable(); // QR / deep-link modal; rejects if user closes it
+    if (!wcAccounts?.length) throw new Error(L("No account returned by wallet", "Wallet tidak mengembalikan akun"));
     ethereum = wcProvider;
-    await ensureChain();
-    account = ethers.getAddress(accounts[0]);
+    await ensureChain(); // may reopen the session on 97; wcAccounts refreshes there
+    account = ethers.getAddress(wcAccounts[0]);
     signer = await new ethers.BrowserProvider(ethereum).getSigner();
     sdk = null; // rebuilt lazily with this wallet
     if (cb) cb.textContent = "● " + short(account);
@@ -476,7 +504,7 @@ async function connectWalletConnect(btn) {
     return account;
   } catch (e) {
     const m = String(e?.message || e);
-    if (/connection request reset|modal closed|user rejected|denied/i.test(m))
+    if (/connection request reset|modal closed|user reject|denied/i.test(m))
       toast(L("WalletConnect cancelled — tap Connect to try again.",
               "WalletConnect dibatalkan — ketuk Connect untuk coba lagi."));
     else toast(L("WalletConnect failed: ", "WalletConnect gagal: ") + errText(e));

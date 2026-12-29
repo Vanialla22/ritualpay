@@ -7,8 +7,11 @@
 // chain because virtually every wallet already has it, so the session can
 // form even when the wallet does NOT have BSC testnet (97) yet. Chain 97
 // is optional in the proposal; after connect, ensureChain() in onchain.js
-// requests wallet_addEthereumChain + wallet_switchEthereumChain, which
-// prompts the wallet app to add/switch. No transaction is ever sent on
+// requests wallet_addEthereumChain + wallet_switchEthereumChain. If the
+// anchor session namespace does not cover eip155:97 (real OKX test:
+// switch fails, add refused as "User Reject" because the network already
+// exists), ensureChain reopens the session on the same pairing with 97
+// required — one extra approve prompt, no QR rescan. No transaction is ever sent on
 // 56: every write path runs ensureChain() and verifies eth_chainId == 97
 // first. wallet_switch/add stay optionalMethods (not required) so a
 // wallet that cannot add chains remotely still gets a session and the
