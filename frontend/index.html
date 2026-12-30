@@ -211,6 +211,15 @@ footer b{color:var(--yellow)}
 #batchAdd{background:transparent;border:1px dashed var(--line2);border-radius:14px;color:var(--yellow);padding:10px 16px;font:inherit;font-weight:750;cursor:pointer}
 #batchAdd:hover{border-color:var(--yellow)}
 @media(max-width:560px){.batch-row{grid-template-columns:1fr 84px 36px}}
+.agent-dd{position:relative}
+.agent-dd-btn{width:100%;box-sizing:border-box;background:#0c0c0a;border:1px solid var(--line2);border-radius:14px;color:var(--text);padding:15px 44px 15px 16px;font:inherit;font-size:16px;text-align:left;cursor:pointer;position:relative;min-height:54px}
+.agent-dd-btn::after{content:"▾";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--yellow);font-size:18px}
+.agent-dd-btn:focus-visible{outline:2px solid var(--yellow)}
+.agent-dd-menu{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:70;background:#171712;border:1px solid var(--line2);border-radius:16px;padding:8px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.agent-dd-menu[hidden]{display:none}
+.agent-dd-opt{display:block;width:100%;text-align:left;padding:14px 12px;border-radius:12px;color:var(--text);background:transparent;border:0;font:inherit;font-size:15px;cursor:pointer}
+.agent-dd-opt:hover,.agent-dd-opt:focus-visible{background:#22221a;outline:none}
+.agent-dd-opt[aria-selected="true"]{background:rgba(240,185,11,.14);color:var(--yellow);font-weight:800}
 .field.attention select,.field.attention input{border-color:var(--yellow);
   box-shadow:0 0 0 3px rgba(255,217,0,.28),0 0 24px rgba(255,217,0,.28);animation:fieldPulse 1s ease-in-out 3}
 @keyframes fieldPulse{50%{box-shadow:0 0 0 6px rgba(255,217,0,.16),0 0 34px rgba(255,217,0,.42)}}
@@ -805,6 +814,36 @@ paySelect.addEventListener("change",()=>{setAgent(paySelect.value);agentToast(pa
   if(paySelect.value==="custom")payAddr.focus();});
 lookupAddr.addEventListener("input",()=>{setAgent(lookupAddr.value.trim()||"custom");maybeReturnToPayroll(true);});
 payAddr.addEventListener("input",()=>setAgent(payAddr.value.trim()||"custom"));
+
+/* Mobile browsers sometimes refuse to open the native <select> picker here,
+   so both agent dropdowns get a tap-friendly custom menu. The hidden native
+   select stays the source of truth for all existing logic. */
+function enhanceAgentDropdown(select){
+  if(!select||select.dataset.enhanced)return;select.dataset.enhanced="1";
+  const wrap=document.createElement("div");wrap.className="agent-dd";
+  const btn=document.createElement("button");btn.type="button";btn.className="agent-dd-btn";
+  btn.setAttribute("aria-haspopup","listbox");btn.setAttribute("aria-expanded","false");
+  btn.setAttribute("aria-label",select.getAttribute("aria-label")||"Agent");
+  const menu=document.createElement("div");menu.className="agent-dd-menu";menu.setAttribute("role","listbox");menu.hidden=true;
+  const sync=()=>{const o=select.options[select.selectedIndex];btn.textContent=o?o.text:"";
+    [...menu.children].forEach(el=>el.setAttribute("aria-selected",el.dataset.value===select.value?"true":"false"));};
+  [...select.options].forEach(o=>{const b=document.createElement("button");b.type="button";
+    b.className="agent-dd-opt";b.dataset.value=o.value;b.textContent=o.text;b.setAttribute("role","option");
+    b.addEventListener("click",()=>{menu.hidden=true;btn.setAttribute("aria-expanded","false");
+      if(select.value!==o.value){select.value=o.value;select.dispatchEvent(new Event("change",{bubbles:true}));}
+      sync();});
+    menu.appendChild(b);});
+  btn.addEventListener("click",e=>{e.stopPropagation();
+    document.querySelectorAll(".agent-dd-menu").forEach(m=>{if(m!==menu)m.hidden=true;});
+    menu.hidden=!menu.hidden;btn.setAttribute("aria-expanded",menu.hidden?"false":"true");sync();});
+  document.addEventListener("click",e=>{if(!wrap.contains(e.target)){menu.hidden=true;btn.setAttribute("aria-expanded","false");}});
+  select.addEventListener("change",sync);
+  select.parentNode.insertBefore(wrap,select);wrap.appendChild(btn);wrap.appendChild(menu);
+  select.style.display="none";wrap.appendChild(select);
+  new MutationObserver(sync).observe(select,{attributes:true,subtree:true,characterData:true});
+  setInterval(sync,800);sync();
+}
+enhanceAgentDropdown(lookupSelect);enhanceAgentDropdown(paySelect);
 try{
   const saved=localStorage.getItem("ritualpay.selectedAgent");
   const savedCustom=localStorage.getItem("ritualpay.customAgent");
