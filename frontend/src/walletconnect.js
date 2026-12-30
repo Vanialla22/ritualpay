@@ -31,19 +31,33 @@ const RPC = "https://bsc-testnet-rpc.publicnode.com";
 export async function createWalletConnectProvider() {
   return EthereumProvider.init({
     projectId: PROJECT_ID,
-    optionalChains: [97, 56],
+    // 97 REQUIRED (31 Dec, real MetaMask test): with 97 merely optional,
+    // MetaMask granted only its currently-active chain, so the session
+    // could never switch to testnet and connect hung. RitualPay only
+    // ever writes on BSC testnet, so the session must include 97 up
+    // front; a wallet that has the network (chain 0x61) grants it in
+    // the first approval and no switch/add prompt follows.
+    chains: [97],
+    optionalChains: [56],
     rpcMap: { 97: RPC, 56: "https://bsc-dataseed.bnbchain.org" },
     showQrModal: true,
     qrModalOptions: {
       themeMode: "dark",
       themeVariables: { "--wcm-accent-color": "#f0b90b", "--wcm-z-index": "200" },
     },
+    methods: [
+      "eth_sendTransaction", "personal_sign",
+      "eth_accounts", "eth_requestAccounts", "eth_call", "eth_getBalance",
+      "eth_signTypedData", "eth_signTypedData_v3", "eth_signTypedData_v4",
+      "wallet_switchEthereumChain", "wallet_addEthereumChain",
+    ],
     optionalMethods: [
       "eth_sendTransaction", "personal_sign",
       "eth_accounts", "eth_requestAccounts", "eth_call", "eth_getBalance",
       "eth_signTypedData", "eth_signTypedData_v3", "eth_signTypedData_v4",
       "wallet_switchEthereumChain", "wallet_addEthereumChain",
     ],
+    events: ["accountsChanged", "chainChanged", "disconnect"],
     optionalEvents: [
       "accountsChanged", "chainChanged", "message", "disconnect", "connect",
     ],
