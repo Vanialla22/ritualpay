@@ -1202,7 +1202,7 @@ async function refreshPayslips() {
           // v3: resolve THIS tx's paymentId from its receipt logs, so
           // slip id + block + amount all belong to the same payment.
           let who = e.args[0], last = ZERO_HANDLE, total = ZERO_HANDLE, slipAmount = null;
-          let slipId = e.args[1];
+          let slipId = e.args[1], slipItems = [];
           try {
             const rc = await readProvider.getTransactionReceipt(e.transactionHash);
             const topic = ethers.id("PayrollSent(address,uint256)");
@@ -1210,8 +1210,12 @@ async function refreshPayslips() {
               l.address.toLowerCase() === activeContract().toLowerCase() && l.topics[0] === topic);
             if (logs.length) {
               const parsed = logs.map(l => r.interface.parseLog(l));
-              const mineLog = parsed.find(x => x.args[0].toLowerCase() === who.toLowerCase()) || parsed[0];
-              slipId = mineLog.args[1]; who = mineLog.args[0];
+              slipId = parsed[0].args[1]; who = parsed[0].args[0];
+              for (const x of parsed) {
+                const sl = await r.payslip(x.args[1]);
+                if (sl[2] !== ZERO_HANDLE)
+                  slipItems.push({ id: x.args[1], agent: sl[0], amount: sl[2] });
+              }
             }
             const slip = await r.payslip(slipId);
             if (slip[2] !== ZERO_HANDLE) { who = slip[0]; slipAmount = slip[2]; }
@@ -1220,7 +1224,8 @@ async function refreshPayslips() {
             r.lastPaid(who).catch(() => ZERO_HANDLE),
             r.totalPaid(who).catch(() => ZERO_HANDLE)]);
           const inputs = [];
-          if (slipAmount) inputs.push({ encryptedValue: slipAmount, contractAddress: activeContract() });
+          for (const it of slipItems) inputs.push({ encryptedValue: it.amount, contractAddress: activeContract() });
+          if (slipAmount && !slipItems.length) inputs.push({ encryptedValue: slipAmount, contractAddress: activeContract() });
           if (last !== ZERO_HANDLE) inputs.push({ encryptedValue: last, contractAddress: activeContract() });
           if (total !== ZERO_HANDLE) inputs.push({ encryptedValue: total, contractAddress: activeContract() });
           if (!inputs.length) { amt.textContent = L("Nothing to decrypt for this wallet", "Tidak ada yang didekripsi untuk wallet ini"); return; }
@@ -1230,7 +1235,11 @@ async function refreshPayslips() {
           const slipHtml =
             `<div style="background:#fff8e1;color:#1a1a12;border-radius:16px;padding:22px;font-weight:600;max-width:420px;width:100%">
                🧾 <b>${L("Salary slip", "Slip gaji")} #${slipId}</b><br>
-               ${slipAmount && clear[slipAmount] !== undefined ? `<span style="font-size:26px">${L("This payment", "Pembayaran ini")}: <b>${fmt6(BigInt(clear[slipAmount]))} cUSDCMock</b></span><br>` : ""}
+               ${slipItems.length ? slipItems.map(it =>
+                 `<div style="display:flex;justify-content:space-between;border-top:1px dashed #c9c2a3;padding:8px 0">
+                    <span>#${it.id} · ${short(it.agent)}</span>
+                    <b>${clear[it.amount] !== undefined ? fmt6(BigInt(clear[it.amount])) : "••••••"} cUSDCMock</b></div>`).join("")
+                 : (slipAmount && clear[slipAmount] !== undefined ? `<span style="font-size:26px">${L("This payment", "Pembayaran ini")}: <b>${fmt6(BigInt(clear[slipAmount]))} cUSDCMock</b></span><br>` : "")}
                ${L("Agent", "Agen")}: ${short(who)}<br>
                ${L("Block", "Blok")}: <b>#${e.blockNumber}</b>${stamps[e.blockNumber] ? " · " + new Date(stamps[e.blockNumber] * 1000).toLocaleString("sv-SE") : ""}<br>
                <span style="color:#6b6b55;font-size:13px">${clear[total] !== undefined ? `${L("Agent total paid (current)", "Total dibayar agen (saat ini)")}: ${fmt6(BigInt(clear[total]))} cUSDCMock` : ""}</span><br>
