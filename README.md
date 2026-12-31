@@ -8,31 +8,31 @@ AI agents can do real work. But when it is time to pay them, should everyone on 
 
 RitualPay explores a more private way to pay AI agents: salary amounts, payroll caps, totals, and balances are encrypted with Fully Homomorphic Encryption (FHE), while the smart contract can still enforce payment rules.
 
-> Still building, still learning, and occasionally negotiating with bugs at 2 AM. 😂
+Still building, still learning, and occasionally negotiating with bugs at 2 AM. 😂
 
-**Live demo:** https://ritualpay.vercel.app  
-**Judge quick path:** https://ritualpay.vercel.app/?judge=1  
-**Backup demo:** https://vanialla22.github.io/ritualpay/  
-**HackQuest:** https://hackquest.io/projects/RitualPay  
-**Demo video:** https://youtu.be/SJG2V6KKDhE  
-**X introduction:** https://x.com/Vaniabona1/status/2137557452166221990
+## Project links
 
----
+- **Live demo:** https://ritualpay.vercel.app
+- **Judge quick path:** https://ritualpay.vercel.app/?judge=1
+- **Backup demo:** https://vanialla22.github.io/ritualpay/
+- **HackQuest:** https://hackquest.io/projects/RitualPay
+- **Demo video:** https://youtu.be/SJG2V6KKDhE
+- **X introduction:** https://x.com/Vaniabona1/status/2137557452166221990
 
 ## Feature by feature
 
 | Feature | What it does | Proof |
 |---|---|---|
-| Multi pay | Pay 2–10 agents in **one transaction**, one Zama proof, amounts encrypted | Batch tx `0xe5e91870…3e9a2` (2 agents, real phone, 31 Dec 2026) |
-| Over-cap settles 0 | A row above the encrypted cap settles encrypted **0** — not clamped, not reverted, other rows still pay | Cap 1,000 → pay 1,100 settled 0; batch with one over-cap row paid the other (31 Dec 2026) |
-| Encrypted payslips | Every payment leaves an encrypted salary slip (per paymentId, per item in a batch). Tap the eye, sign, and the slip decrypts fullscreen — dispute/audit proof without exposing other salaries. Over-cap items show **0 (over cap — settled 0)** | v3 batch tx `0x049960e8…1069a`: slips 100 / 200 / over-cap 0; real-phone slip #2 450 + #3 over-cap 0 (31 Dec 2026) |
-| MCP server | Human prompts, AI agent executes payday via local stdio MCP (5 tools), employer key stays local | MCP multi-pay tx `0x0fc1e3dc…ca32` status 1, block 151598682 |
-| Encrypted cap | Salary cap stored as FHE ciphertext, checked with `FHE.le` + `FHE.select` | Set-cap tx in Activity, read live from contract events |
-| Selective disclosure | `grantAuditor` lets a chosen auditor decrypt totals; public sees nothing | Privacy tab in the live demo |
-| Activity from chain | Activity reads the active contract's events via RPC — same source BscScan shows | Live demo, Activity tab |
-| No-connect test | Explore the MCP panel and live status without wallet, API key, or token | https://ritualpay.vercel.app/?judge=1 |
-| WalletConnect + browser wallet | One Connect button, dropdown choice, BSC testnet only | Full flow proven on a real phone (OKX dapp, 31 Dec 2026) |
-| RPC fallback | 4 BSC testnet RPCs, first healthy wins | Survived publicnode 403/Cloudflare outages |
+| Multi-pay | Pay 2–10 agents in one transaction, using one Zama proof flow. Amounts remain encrypted. | v2 batch tx `0xcf287be2…5adfc87c` (2 agents; over-cap row settled as zero). v3 batch-10 tx `0x585126d9…caacfaf0` (10 agents in one transaction). |
+| Over-cap settles as zero | A row above the encrypted cap settles as encrypted zero—not clamped and not reverted. Other valid rows can still be paid. | Cap 1,000 → payment 1,100 settled as zero; other valid rows in the batch were paid. |
+| Encrypted payslips | Every payment creates an encrypted salary slip, identified by paymentId, including each item in a batch. Tap the eye, sign, and decrypt the slip fullscreen. Over-cap items show `0 (over cap — settled 0)`. | v3 batch tx `0x049960e8…1069a` (slips 100 / 200 / over-cap 0); v3 batch-10 tx `0x585126d9…caacfaf0`. |
+| Local MCP server | A human gives a prompt; a compatible AI agent can execute payday through a local stdio MCP server with five tools. The employer key stays local. | MCP multi-pay tx `0x0fc1e3dc…ca32`, status 1, block 151598682; earlier MCP proof linked below. |
+| Encrypted cap | Salary cap is stored as FHE ciphertext and checked using `FHE.le` and `FHE.select`. | Set-cap transaction appears in Activity, read live from contract events. |
+| Selective disclosure | The employer, recipient agent, and an auditor explicitly authorized through `grantAuditor` can decrypt permitted information. | Privacy tab in the live demo. |
+| Activity from chain | Activity reads events from the active contract through RPC—the same event source shown by BscScan. | Live demo, Activity tab. |
+| No-connect test | Explore the MCP panel and live status without connecting a wallet, API key, or token. | https://ritualpay.vercel.app/?judge=1 |
+| WalletConnect + browser wallet | One Connect button offers a browser wallet or WalletConnect. Both paths use the same signer. BSC testnet only. | Full flow tested on a real phone using OKX Wallet in its dapp browser, 31 Dec 2026. |
+| RPC fallback | Four BSC testnet RPCs are tried; the first healthy endpoint is used. | Tested through publicnode 403 and Cloudflare outage conditions. |
 
 ## The problem
 
@@ -46,19 +46,20 @@ RitualPay is an experiment in making on-chain agent payroll more confidential wi
 
 RitualPay uses Zama's FHE technology and ERC-7984 confidential tokens on BNB Chain testnet.
 
-- **Encrypted salary amounts:** salary values are stored and processed as FHE ciphertexts (`euint64`).
-- **Encrypted payroll cap:** the contract can check a payment against an encrypted cap without revealing the salary amount.
-- **Encrypted totals and balances:** payroll totals and token balances remain encrypted.
-- **Single payments and batch payments:** pay one agent or pay 2–10 agents in a single transaction.
-- **Selective disclosure:** the employer, the recipient agent, and an explicitly authorized auditor can decrypt permitted information.
-- **Wallet-controlled transactions:** users approve transactions with their own wallet. The frontend does not collect private keys.
-- **One Connect button, two ways in:** the Connect menu offers a browser wallet (injected, e.g. MetaMask/Trust) or WalletConnect (Reown) to scan a QR / pick a wallet app from a normal mobile browser. WalletConnect loads as a separate lazy bundle only when chosen, and both paths feed the same signer, so every feature works either way. BSC testnet (97) only.
+- **Encrypted salary amounts:** Salary values are stored and processed as FHE ciphertexts (`euint64`).
+- **Encrypted payroll cap:** The contract can check a payment against an encrypted cap without revealing the salary amount.
+- **Encrypted totals and balances:** Payroll totals and confidential token balances remain encrypted.
+- **Single and batch payments:** Pay one agent or pay 2–10 agents in a single transaction.
+- **Encrypted payslips:** Each payment has its own encrypted salary slip, including each payment in a batch.
+- **Selective disclosure:** The employer, recipient agent, and an explicitly authorized auditor can decrypt permitted information.
+- **Wallet-controlled transactions:** Users approve transactions with their own wallet. The frontend does not collect private keys.
+- **Two wallet connection paths:** The Connect menu offers a browser wallet (injected, e.g. MetaMask or Trust Wallet) or WalletConnect (Reown), which can scan a QR code or select a wallet app from a normal mobile browser. WalletConnect loads as a separate lazy bundle only when selected. Both paths feed the same signer. BSC testnet (chain ID 97) only.
 
-### How the cap works
+## How the cap works
 
 The contract compares the encrypted payment amount with the encrypted salary cap using FHE operations such as `FHE.le` and `FHE.select`.
 
-If a payment is over the cap, the contract settles an encrypted **zero** for that row. It does not clamp the amount to the cap, and the transaction is not reverted just because one row exceeds the cap.
+If a payment is over the cap, the contract settles an encrypted zero for that row. It does not clamp the amount to the cap, and the transaction is not reverted just because one row exceeds the cap.
 
 For batch payments, the same cap is checked for each row. An over-cap row can settle as zero while other valid rows in the same batch are paid.
 
@@ -75,41 +76,46 @@ RitualPay does not make every part of a transaction invisible. It aims to protec
 | Payroll total | Encrypted |
 | Confidential token balances | Encrypted |
 
-**A practical privacy note:** transaction timing and unique payment patterns may still reveal clues. FHE protects the encrypted values, but it does not automatically hide all metadata or eliminate every possible inference.
+**Practical privacy note:** Transaction timing and unique payment patterns may still reveal clues. FHE protects encrypted values, but it does not automatically hide all metadata or eliminate every possible inference.
 
 ## Selective disclosure
 
 Privacy does not mean nobody can ever verify a payment.
 
 RitualPay supports access for:
-- The employer.
-- The recipient agent.
-- An auditor explicitly granted access by the employer through `grantAuditor`.
+
+- **The employer:** The paying employer wallet can decrypt the relevant payslip when a dispute arises with an agent it paid.
+- **The recipient agent:** The recipient can decrypt permitted information for their payment.
+- **An authorized auditor:** The employer can explicitly grant an auditor access through `grantAuditor`.
 
 Authorized parties can decrypt permitted values through the Zama relayer flow and EIP-712 user decryption. Auditor access is granted explicitly; it is not automatically available to everyone.
+
+An encrypted payslip can support payment verification or dispute review without exposing every agent's salary.
 
 ## Batch payroll
 
 RitualPay supports paying **2–10 agents in one transaction**.
 
-The batch flow applies the encrypted cap to each payment row. This means:
+The batch flow applies the encrypted cap to each payment row:
+
 - Valid rows can be paid.
 - An over-cap row settles as encrypted zero.
-- The batch can complete without exposing the individual salary amounts.
+- The batch can complete without exposing individual salary amounts.
+- A batch uses one transaction and one Zama proof flow for the batch operation.
+- Each payment in the batch has its own encrypted payslip record.
 
-A batch uses one transaction and one Zama proof flow for the batch operation.
+The v3 batch-10 test paid ten agents in one transaction. The final row exceeded the encrypted cap and settled as zero, while the other valid rows were processed.
 
 ## Try the demo
 
-Open the [live demo](https://ritualpay.vercel.app/).
+Open the [live demo](https://ritualpay.vercel.app).
 
-The interface guides you through the main flow:
-
-1. **Deploy or import a contract.** You can deploy your own RitualPay contract, or import an existing contract address. The canonical demo contract belongs to its demo employer wallet; it cannot be reassigned because the contract does not include an employer-transfer function.
+1. **Deploy or import a contract.** You can deploy your own RitualPay contract or import an existing contract address. The canonical demo contract belongs to its demo employer wallet; it cannot be reassigned because the contract does not include an employer-transfer function.
 2. **Get test tokens.** Mint free USDCMock, wrap it into cUSDCMock, and authorize the operator.
 3. **Set an encrypted cap.** Configure the payroll limit without exposing its value.
 4. **Pay an agent.** Send a single confidential payment or use batch payroll for 2–10 agents.
 5. **Review privacy access.** Use the Privacy Center to grant an auditor access where appropriate.
+6. **Review payslips.** Open a payment's encrypted payslip, sign the request, and decrypt the permitted record.
 
 The dashboard supports English and Indonesian and is designed for desktop and mobile.
 
@@ -125,7 +131,7 @@ The dashboard supports English and Indonesian and is designed for desktop and mo
 
 The dashboard can check whether an agent wallet holds an agent identity NFT on BNB Chain mainnet.
 
-This is currently a **read-only badge check**. It displays whether the wallet is verified or holds the identity NFT, but it is **not an eligibility gate**. Demo agents can still receive payments even if they do not hold the NFT.
+This is currently a read-only badge check. It displays whether the wallet is verified or holds the identity NFT, but it is not an eligibility gate. Demo agents can still receive payments even if they do not hold the NFT.
 
 Enforcing identity ownership in the payroll contract is a possible future improvement, not a current feature.
 
@@ -133,7 +139,7 @@ Enforcing identity ownership in the payroll contract is a possible future improv
 
 RitualPay includes a local Model Context Protocol (MCP) server at `mcp/ritualpay-mcp.mjs`.
 
-It allows a compatible MCP client to interact with RitualPay through these tools:
+It allows a compatible MCP client to interact with RitualPay through these five tools:
 
 - `ritualpay_status`
 - `ritualpay_mint_wrap`
@@ -141,7 +147,7 @@ It allows a compatible MCP client to interact with RitualPay through these tools
 - `ritualpay_pay_agent`
 - `ritualpay_multi_pay`
 
-The MCP server runs locally over **stdio**. This is intentional: the employer key stays on the user's machine instead of being placed on a public cloud server.
+The MCP server runs locally over stdio. This is intentional: the employer key stays on the user's machine instead of being placed on a public cloud server.
 
 The key file is configured with `RITUALPAY_KEY_FILE`. The private key is not sent to the MCP client or exposed in the frontend. Without a configured key, tool discovery and `ritualpay_status` can still work; the key is only needed when a payment action is requested.
 
@@ -175,39 +181,68 @@ https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373
 | USDCMock | `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` |
 | Registry | `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43` |
 
-RitualPay v2 has a Sourcify `exact_match` verification (match ID `64028408`):
+RitualPay v2 has a Sourcify `exact_match` verification (match ID 64028408):
 
 https://repo.sourcify.dev/97/0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97
 
 The initial v1 deployment is also preserved as an earlier proof:
+
 `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9`
 
-**Note:** v3 is current: batch 2–10 agents and encrypted payslips per payment. v1/v2 stay as earlier proofs; deploy fresh for v3 features.
+**Version note:** v3 is the current deployment and includes batch payments for 2–10 agents and encrypted payslips per payment. v1 and v2 remain documented as earlier development and test proofs. Deploy a fresh v3 contract to use the latest features.
 
 ## Testnet proofs
 
-The following checks were completed on BNB Chain testnet:
+The following checks were completed on BNB Chain testnet.
 
-- **V1 cap check:** encrypted cap set to 500; a payment of 250 settled; an over-cap payment of 900 settled as zero; decrypted `totalPaid` was 250.
-- **V2 batch check:** AGENT-01 received 100, TESTER received 100, and an over-cap 900 row settled as zero in one transaction.
-- **Browser end-to-end test:** connect wallet, deploy a contract, mint and wrap tokens, set encrypted cap to 500, pay 250, attempt an over-cap 900 payment, and decrypt a 750 cUSDCMock balance. Eight transactions succeeded with zero page errors.
-- **Mobile wallet test:** a manual test using OKX Wallet successfully decrypted a 1,000 cUSDCMock balance and set the cap.
-- **V3 payslip + batch-10 check:** batch of 10 agents in one transaction (10–90 each, last row 1,100 over the 1,000 cap settled 0); every item decrypts from its own payslip record.
-- **MCP test:** local MCP mint-and-wrap and batch payment flows were tested successfully.
+### v1 — encrypted cap and single payments
 
-V2 batch transaction:
+- Encrypted cap set to 500.
+- A payment of 250 settled.
+- An over-cap payment of 900 settled as zero.
+- Decrypted `totalPaid` was 250.
+
+### v2 — batch payments
+
+- AGENT-01 received 100.
+- TESTER received 100.
+- An over-cap 900 row settled as zero in the same transaction.
+
+v2 batch transaction:
 
 https://testnet.bscscan.com/tx/0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c
 
-V3 batch-10 + payslips transaction:
+### v3 — batch-10 and encrypted payslips
+
+- A batch of 10 agents was processed in one transaction.
+- Payment amounts were 10–90; the last row attempted 1,100 against the 1,000 cap and settled as zero.
+- Every item can be decrypted from its own payslip record.
+
+v3 batch-10 + payslips transaction:
 
 https://testnet.bscscan.com/tx/0x585126d91566ef909b95fd93e324e47c3c6c8311d8b7687e1927d2eecaacfaf0
+
+Additional v3 payslip batch transaction:
+
+`0x049960e8…1069a` — payslips 100 / 200 / over-cap 0.
+
+### Browser and mobile tests
+
+- Browser end-to-end test: connect wallet, deploy a contract, mint and wrap tokens, set encrypted cap to 500, pay 250, attempt an over-cap 900 payment, and decrypt a 750 cUSDCMock balance. Eight transactions succeeded with zero page errors.
+- Mobile wallet test: a manual test using OKX Wallet successfully decrypted a 1,000 cUSDCMock balance and set the cap.
+- WalletConnect + browser wallet: full flow tested on a real phone using OKX Wallet in its dapp browser on 31 December 2026.
+
+### MCP tests
+
+- Local MCP mint-and-wrap and batch payment flows were tested successfully.
+- MCP multi-pay transaction: `0x0fc1e3dc…ca32`, status 1, block 151598682.
+- Earlier MCP batch transaction: https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373f41f36286dd42e5fe
 
 These are testnet demonstrations using mock tokens. They are not evidence of production readiness or an external security audit.
 
 ## Tech stack
 
-- Solidity `0.8.24`
+- Solidity 0.8.24
 - Zama FHEVM
 - ERC-7984 confidential tokens
 - BNB Smart Chain Testnet
@@ -241,7 +276,7 @@ deployments-bsc-testnet.json
 deploy-v2-batch-result.json
 ```
 
-To rebuild the browser bundle:
+### Rebuild the browser bundle
 
 ```bash
 npx -y esbuild frontend/src/onchain.js \
@@ -252,9 +287,13 @@ npx -y esbuild frontend/src/onchain.js \
   --target=es2022 \
   --alias:node:url=./frontend/src/node-url-shim.js \
   --outfile=frontend/assets/onchain.js
+```
 
-# WalletConnect (Reown) provider — separate lazy bundle, fetched only
-# when the user picks WalletConnect in the Connect dropdown.
+### Rebuild the WalletConnect (Reown) bundle
+
+WalletConnect is kept in a separate lazy bundle and fetched only when the user selects WalletConnect in the Connect dropdown.
+
+```bash
 npx -y esbuild frontend/src/walletconnect.js \
   --bundle \
   --minify \
@@ -274,17 +313,14 @@ These are planned improvements, not features currently available:
 - Deploy to BNB Chain mainnet with real confidential assets and the Zama mainnet relayer.
 - Complete an external security audit before handling real funds.
 - Add recurring payroll and a stored agent roster.
-- Evaluate batches larger than 10 based on FHE computation limits.
-- Controlled sharing of decrypted payslips with a chosen auditor.
+- Evaluate larger batches based on FHE computation limits.
 - Add scheduled MCP payroll preparation with explicit human approval before transactions are sent.
 
 ## Current limitations
 
-Please keep these limitations in mind:
-
-- RitualPay currently runs on **BNB Chain testnet only**.
+- RitualPay currently runs on BNB Chain testnet only.
 - It uses mock tokens; no real funds are involved.
-- The contracts have **not been externally audited**.
+- The contracts have not been externally audited.
 - Addresses and transaction timing remain public.
 - Unique amounts and timing patterns may still leak information through inference.
 - The canonical demo contract is controlled by its demo employer wallet. Deploy your own contract to become the employer for your deployment.
@@ -303,35 +339,27 @@ Please keep these limitations in mind:
 
 Built for the **BNB Chain Privacy Hackathon — Zama track: Confidential Onchain Finance**.
 
-- Submission deadline: 15 January 2027, 23:59 UTC (16 January 2027, 06:59 WIB).
-- Judging completion: 22 January 2027.
-- Zama track prize pool: 10,000 cUSDT, with up to 5 winners.
+- **Submission deadline:** 15 January 2027, 23:59 UTC (16 January 2027, 06:59 WIB).
+- **Judging completion:** 22 January 2027.
+- **Zama track prize pool:** 10,000 cUSDT, with up to 5 winners.
 
 Project links:
-- HackQuest: https://hackquest.io/projects/RitualPay
-- Hackathon information: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
-- BNB Chain announcement: https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes
-- Zama Developer Program Season 6: https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain
 
----
+- **HackQuest:** https://hackquest.io/projects/RitualPay
+- **Hackathon information:** https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
+- **BNB Chain announcement:** https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes
+- **Zama Developer Program Season 6:** https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain
 
 ## Bahasa Indonesia
 
-**RitualPay itu apa?** Aplikasi gajian rahasia buat AI agent di BNB Chain.
-Manusia kasih perintah, agent yang jalanin gajian lewat MCP lokal.
-Gaji 2-10 agent dibayar dalam SATU transaksi, semua nominal terenkripsi
-pakai Zama FHE. Ada batas gaji (cap) yang juga terenkripsi: kalau ada
-yang minta di atas cap, yang cair nol, yang lain tetap dibayar, dan
-nggak ada nominal yang bocor ke publik.
+**RitualPay itu apa?** Aplikasi payroll rahasia untuk AI agent di BNB Chain. Manusia memberi perintah, lalu AI agent yang kompatibel bisa menjalankan proses pembayaran lewat MCP lokal. Gaji 2–10 agent dapat dibayar dalam **SATU transaksi**, dengan nominal terenkripsi menggunakan Zama FHE.
 
-**Cara coba (2 menit):** buka https://ritualpay.vercel.app/?judge=1
-lalu ikuti langkahnya: connect wallet BSC testnet, deploy kontrak
-sendiri, mint + wrap token mock gratis, set cap, lalu multi pay.
+Ada batas gaji (*cap*) yang juga terenkripsi. Kalau pembayaran melewati cap, baris pembayaran tersebut diselesaikan sebagai nol; pembayaran lain yang valid tetap bisa diproses. Setiap pembayaran juga punya encrypted payslip sendiri untuk membantu verifikasi atau penyelesaian sengketa oleh pihak yang berwenang.
 
-**Catatan jujur:** ini testnet pakai token mock, belum diaudit,
-bukan buat dana asli. Kunci employer MCP tetap di komputer sendiri,
-nggak pernah naik ke cloud.
+**Cara coba (sekitar 2 menit):** buka https://ritualpay.vercel.app/?judge=1, lalu ikuti panduan di aplikasi: connect wallet BSC testnet, deploy kontrak sendiri, mint + wrap mock token gratis, set encrypted cap, lalu coba multi-pay.
+
+**Catatan jujur:** ini masih testnet dan menggunakan token mock, belum diaudit, serta bukan untuk dana asli. Kunci employer untuk MCP tetap berada di komputer sendiri dan tidak dikirim ke cloud.
 
 ---
 
-**RitualPay is an experimental hackathon project.** It is provided for testing and demonstration only. It is not audited, does not handle real funds, and should not be used for production payroll.
+RitualPay is an experimental hackathon project. It is provided for testing and demonstration only. It is not audited, does not handle real funds, and should not be used for production payroll.
