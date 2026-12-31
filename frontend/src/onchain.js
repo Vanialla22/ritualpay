@@ -403,7 +403,15 @@ function manualChainHelp(cause) {
 }
 async function trySwitch() {
   try {
-    await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
+    const ns = wcProvider?.session?.namespaces?.eip155;
+    const route = ns?.chains?.[0] ||
+      ns?.accounts?.[0]?.split(":").slice(0, 2).join(":");
+    if (wcProvider && ethereum === wcProvider && route &&
+        !wcSessionGrantsTestnet() && wcProvider.signer?.request)
+      await wcProvider.signer.request(
+        { method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] }, route);
+    else
+      await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
   } catch (e) { return e; }
   return await onTestnet() ? null : new Error("chain still not 97 after switch");
 }
@@ -449,10 +457,9 @@ async function repairWcSessionOnTestnet() {
   toast(L("BSC testnet is in your wallet — pick your wallet app once more and approve to finish on testnet…",
           "BSC testnet sudah ada di wallet kamu — pilih aplikasi wallet sekali lagi dan setujui untuk menyelesaikan koneksi testnet…"));
   await wcProvider.disconnect().catch(() => {});
-  await wcProvider.connect({
-    chains: [CHAIN_ID], optionalChains: [56],
-    rpcMap: { [CHAIN_ID]: RPC, 56: "https://bsc-dataseed.bnbchain.org" },
-  });
+  // Veil Duel pattern: plain re-enable with the SAME provider config.
+  // connect({chains:[97]}) with a changed proposal is what produced
+  // "Connection request reset" on the real phone.
   wcAccounts = await wcProvider.enable();
   ethereum = wcProvider;
 }
