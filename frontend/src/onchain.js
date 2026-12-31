@@ -1146,7 +1146,15 @@ async function refreshPayslips() {
   try {
     const r = ritualRead();
     const head = await readProvider.getBlockNumber();
-    const evs = await queryEvents(r, r.filters.PayrollSent(), head);
+    let evs = await queryEvents(r, r.filters.PayrollSent(), head);
+    if (!evs.length) {
+      // Public RPCs rate-limit eth_getLogs ("limit exceeded", 31 Dec):
+      // fall back to this device's recorded pay transactions.
+      evs = loadActivity()
+        .filter(x => /pay|batch/i.test(x.label))
+        .map((x, i) => ({ args: [account, BigInt(i + 1)], blockNumber: x.block,
+          transactionHash: x.hash, label: x.label }));
+    }
     const mine = evs.filter(e => e.args[0].toLowerCase() === account.toLowerCase());
     const rows = (mine.length ? mine : evs).slice(-8).reverse();
     const stamps = {};
