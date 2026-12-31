@@ -326,15 +326,29 @@ async function recoverPendingTx() {
 /* Activity from chain (Vanilla, 31 Dec): read the active contract's
    events via RPC logs — same source BscScan shows, no API key.
    PayrollSent per agent row, SalaryCapSet, AuditorGranted. */
+
+/* Chunked eth_getLogs: public RPCs reject 200k-block ranges
+   ("missing response for request", real phone 31 Dec). */
+async function queryEvents(contract, filter, head, span = 60000) {
+  const out = [];
+  for (let to = head; to > Math.max(0, head - span); to -= 5000) {
+    const from = Math.max(0, to - 4999);
+    try { out.push(...await contract.queryFilter(filter, from, to)); }
+    catch (_) { /* one chunk failing must not kill the list */ }
+    if (out.length >= 40) break;
+  }
+  return out.sort((a, b) => a.blockNumber - b.blockNumber);
+}
+
 async function refreshChainActivity() {
   try {
     const r = ritualRead();
     const head = await readProvider.getBlockNumber();
     const from = Math.max(0, head - 200000);
     const [pays, caps, audits] = await Promise.all([
-      r.queryFilter(r.filters.PayrollSent(), from, head),
-      r.queryFilter(r.filters.SalaryCapSet(), from, head),
-      r.queryFilter(r.filters.AuditorGranted(), from, head)]);
+      queryEvents(r, r.filters.PayrollSent(), head),
+      queryEvents(r, r.filters.SalaryCapSet(), head),
+      queryEvents(r, r.filters.AuditorGranted(), head)]);
     const rows = [];
     const byTx = {};
     for (const e of pays) (byTx[e.transactionHash] ??= []).push(e);
@@ -1132,7 +1146,7 @@ async function refreshPayslips() {
   try {
     const r = ritualRead();
     const head = await readProvider.getBlockNumber();
-    const evs = await r.queryFilter(r.filters.PayrollSent(), Math.max(0, head - 200000), head);
+    const evs = await queryEvents(r, r.filters.PayrollSent(), head);
     const mine = evs.filter(e => e.args[0].toLowerCase() === account.toLowerCase());
     const rows = (mine.length ? mine : evs).slice(-8).reverse();
     if (!rows.length) { list.innerHTML = `<p style="color:var(--muted);font-size:13px">${L("No payslips yet on this contract.", "Belum ada nota di kontrak ini.")}</p>`; return; }
