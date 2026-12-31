@@ -1043,7 +1043,7 @@ function addBatchRow(addr = "", amt = "") {
   const wrap = $("#batchRows"); if (!wrap) return;
   if (wrap.children.length >= 5)
     return toast(L("Multi pay is max 10 agents per transaction",
-                   "Multi pay maksimal 5 agen per transaksi"));
+                   "Multi pay maksimal 10 agen per transaksi"));
   const row = document.createElement("div");
   row.className = "batch-row";
   row.innerHTML = `<input class="batch-addr" placeholder="0x… agent address" autocomplete="off" spellcheck="false" value="${addr}">
