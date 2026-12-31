@@ -620,20 +620,25 @@ async function updateConnectUI() {
    it switches (injected + WalletConnect, rewel handled by
    ensureChain switch-first / session repair). */
 async function refreshNetworkLabel() {
-  const el = $("#networkLabel"); if (!el || !account) return;
+  const el = $("#networkLabel");
   let cid = null;
   try { cid = (await onTestnet()) ? CHAIN_ID : await currentChainId().catch(() => null); } catch (_) {}
-  if (cid === CHAIN_ID) {
-    el.textContent = L("Connected · BSC testnet (97) ✓", "Tersambung · BSC testnet (97) ✓");
-    el.style.color = "var(--muted)";
+  const pill = $("#netPillText"), dot = $("#netPillDot");
+  if (!account || cid === CHAIN_ID) {
+    if (el) { el.textContent = L("Connected · BSC testnet (97) ✓", "Tersambung · BSC testnet (97) ✓"); el.style.color = "var(--muted)"; }
+    if (pill) pill.textContent = "BNB Smart Chain Testnet";
+    if (dot) { dot.style.background = "var(--green)"; dot.style.boxShadow = "0 0 10px var(--green)"; }
   } else {
-    el.textContent = L("⚠ Wrong network — tap to switch to BSC testnet (97)",
+    if (el) { el.textContent = L("⚠ Wrong network — tap to switch to BSC testnet (97)",
                        "⚠ Jaringan salah — ketuk untuk pindah ke BSC testnet (97)");
-    el.style.color = "#ff6b6b"; el.style.fontWeight = "800";
+      el.style.color = "#ff6b6b"; el.style.fontWeight = "800"; }
+    if (pill) pill.textContent = L("⚠ Wrong network — tap to switch", "⚠ Jaringan salah — ketuk untuk pindah");
+    if (dot) { dot.style.background = "#ff6b6b"; dot.style.boxShadow = "0 0 10px #ff6b6b"; }
   }
 }
 document.addEventListener("click", async e => {
-  if (!e.target.closest("#networkLabel") || !account) return;
+  if (!e.target.closest("#networkLabel, #netPill")) return;
+  if (!account) { toast(L("Connect wallet first", "Sambungkan wallet dulu")); return; }
   try { await ensureChain(); toast(L("BSC testnet ✓", "BSC testnet ✓")); }
   catch (err) { toast(errText(err)); }
   refreshNetworkLabel();
