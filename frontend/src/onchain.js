@@ -1121,6 +1121,59 @@ async function grantAuditor(btn) {
   } catch (e) { toast(errText(e)); }
 }
 
+
+/* Encrypted payslips (Vanilla, 31 Dec): receipt icon opens the
+   payslip panel; rows come from PayrollSent events on the active
+   contract, amounts stay encrypted, eye button decrypts lastPaid
+   + totalPaid for the connected wallet (employer/agent/auditor). */
+async function refreshPayslips() {
+  const list = $("#payslipList"); if (!list) return;
+  if (!account) { list.innerHTML = `<p style="color:var(--muted);font-size:13px">${L("Connect wallet to load your payslips.", "Sambungkan wallet untuk memuat nota gajimu.")}</p>`; return; }
+  try {
+    const r = ritualRead();
+    const head = await readProvider.getBlockNumber();
+    const evs = await r.queryFilter(r.filters.PayrollSent(), Math.max(0, head - 200000), head);
+    const mine = evs.filter(e => e.args[0].toLowerCase() === account.toLowerCase());
+    const rows = (mine.length ? mine : evs).slice(-8).reverse();
+    if (!rows.length) { list.innerHTML = `<p style="color:var(--muted);font-size:13px">${L("No payslips yet on this contract.", "Belum ada nota di kontrak ini.")}</p>`; return; }
+    list.innerHTML = "";
+    for (const e of rows) {
+      const d = document.createElement("div");
+      d.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #2a2a22";
+      d.innerHTML = `<div style="flex:1;min-width:0"><b style="font-size:14px">🧾 ${L("Payslip", "Nota gaji")} #${e.args[1]}</b>
+        <div style="color:var(--muted);font-size:12px">${short(e.args[0])} · <a target="_blank" rel="noopener" href="https://testnet.bscscan.com/tx/${e.transactionHash}">${e.transactionHash.slice(0, 10)}…${e.transactionHash.slice(-4)} ↗</a></div>
+        <div class="payslip-amt" style="font-weight:800;color:var(--yellow)">•••••• cUSDCMock 🔒</div></div>
+        <button class="icon-btn payslip-eye" aria-label="Decrypt payslip" title="Decrypt">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+      d.querySelector(".payslip-eye").addEventListener("click", async ev => {
+        const btn = ev.currentTarget, amt = d.querySelector(".payslip-amt");
+        if (!await requireWallet(btn)) return;
+        busy(btn, true, "…");
+        try {
+          const [last, total] = await Promise.all([r.lastPaid(account), r.totalPaid(account)]);
+          const inputs = [];
+          if (last !== ZERO_HANDLE) inputs.push({ encryptedValue: last, contractAddress: activeContract() });
+          if (total !== ZERO_HANDLE) inputs.push({ encryptedValue: total, contractAddress: activeContract() });
+          if (!inputs.length) { amt.textContent = L("Nothing to decrypt for this wallet", "Tidak ada yang didekripsi untuk wallet ini"); return; }
+          toast(L("Sign the decrypt permission in your wallet", "Tanda tangani izin dekripsi di wallet kamu"));
+          const clear = await raceTimeout(getSdk().decryption.decryptValues(inputs),
+            timeoutMs("decrypt", 90000), L("Decrypt timed out after 90s", "Dekripsi timeout setelah 90 detik"));
+          amt.textContent =
+            (clear[last] !== undefined ? `${L("last paid", "terakhir")} ${fmt6(BigInt(clear[last]))}` : "") +
+            (clear[total] !== undefined ? ` · total ${fmt6(BigInt(clear[total]))}` : "") + " cUSDCMock";
+          toast(L("Decrypted ✓ only you see this", "Terdekripsi ✓ hanya kamu yang lihat"));
+          setTimeout(() => { amt.textContent = "•••••• cUSDCMock 🔒"; }, 10000);
+        } catch (err) { toast(L("Decrypt failed: ", "Dekripsi gagal: ") + errText(err)); }
+        finally { busy(btn, false); }
+      });
+      list.appendChild(d);
+    }
+  } catch (e) { list.innerHTML = `<p style="color:var(--muted);font-size:13px">RPC: ${errText(e)}</p>`; }
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#bellBtn")) refreshPayslips();
+});
+
 /* ---------- decrypt with wallet signature (the eye) ---------- */
 let hideTimer = null;
 function hideBalance() {
