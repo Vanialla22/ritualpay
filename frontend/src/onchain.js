@@ -1219,8 +1219,9 @@ async function refreshPayslips() {
             `<div style="background:#fff8e1;color:#1a1a12;border-radius:12px;padding:12px;margin-top:8px;font-weight:600">
                🧾 <b>${L("Salary slip", "Slip gaji")} #${e.args[1]}</b><br>
                ${L("Agent", "Agen")}: ${short(who)}<br>
-               ${clear[last] !== undefined ? `${L("Last paid", "Terakhir dibayar")}: <b>${fmt6(BigInt(clear[last]))} cUSDCMock</b><br>` : ""}
-               ${clear[total] !== undefined ? `${L("Total paid", "Total dibayar")}: <b>${fmt6(BigInt(clear[total]))} cUSDCMock</b><br>` : ""}
+               ${clear[last] !== undefined ? `${L("Agent last paid (current)", "Terakhir dibayar agen (saat ini)")}: <b>${fmt6(BigInt(clear[last]))} cUSDCMock</b><br>` : ""}
+               ${clear[total] !== undefined ? `${L("Agent total paid (current)", "Total dibayar agen (saat ini)")}: <b>${fmt6(BigInt(clear[total]))} cUSDCMock</b><br>` : ""}
+               <span style="color:#6b6b55;font-size:12px">${L("Per-payment amounts stay encrypted on-chain; the slip shows the agent's current totals.", "Nominal per pembayaran tetap terenkripsi on-chain; slip menampilkan total agen saat ini.")}</span><br>
                <span style="color:#6b6b55;font-size:12px">${L("Decrypted for you only · auto-hides in 10s", "Didekripsi untukmu saja · sembunyi 10 dtk")}</span>
              </div>`;
           toast(L("Decrypted ✓ only you see this", "Terdekripsi ✓ hanya kamu yang lihat"));
