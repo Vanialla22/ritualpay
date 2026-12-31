@@ -1163,7 +1163,19 @@ async function refreshPayslips() {
     }));
     if (!rows.length) { list.innerHTML = `<p style="color:var(--muted);font-size:13px">${L("No payslips yet on this contract.", "Belum ada nota di kontrak ini.")}</p>`; return; }
     list.innerHTML = "";
+    let lastDay = "";
     for (const e of rows) {
+      const day = stamps[e.blockNumber]
+        ? new Date(stamps[e.blockNumber] * 1000).toLocaleDateString(lang() === "id" ? "id-ID" : "en-GB",
+            { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+        : "";
+      if (day && day !== lastDay) {
+        lastDay = day;
+        const h = document.createElement("div");
+        h.style.cssText = "color:var(--muted);font-size:12px;font-weight:800;margin:14px 0 2px";
+        h.textContent = day;
+        list.appendChild(h);
+      }
       const d = document.createElement("div");
       d.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #2a2a22";
       d.innerHTML = `<div style="flex:1;min-width:0"><b style="font-size:14px">🧾 ${L("Payslip", "Nota gaji")} #${e.args[1]}</b>
