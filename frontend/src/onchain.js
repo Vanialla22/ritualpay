@@ -808,11 +808,11 @@ async function fundWrap(btn) {
     "function isOperator(address,address) view returns(bool)"], signer);
   resetFlowClock();
   try {
-    if ((await usdc.balanceOf(account)) < amt)
+    if ((await usdc.connect(readProvider).balanceOf(account)) < amt)
       await sendTx(L("Mint USDCMock (free)", "Mint USDCMock (gratis)"), btn, () => usdc.mint(account, amt, { gasLimit: 120_000n }));
     await sendTx(L("Approve wrap", "Setujui wrap"), btn, () => usdc.approve(CUSDC, amt, { gasLimit: 100_000n }));
     await sendTx(L("Wrap → cUSDCMock", "Wrap → cUSDCMock"), btn, () => cusdc.wrap(account, amt, { gasLimit: 650_000n }));
-    if (!(await cusdc.isOperator(account, activeContract()))) {
+    if (!(await cusdc.connect(readProvider).isOperator(account, activeContract()))) {
       const until = Math.floor(Date.now() / 1000) + 7 * 86400;
       await sendTx(L("Authorize RitualPay operator (7d)", "Izinkan operator RitualPay (7 hari)"), btn,
         () => cusdc.setOperator(activeContract(), until, { gasLimit: 120_000n }));
