@@ -1218,6 +1218,7 @@ async function refreshPayslips() {
           amt.innerHTML =
             `<div style="background:#fff8e1;color:#1a1a12;border-radius:12px;padding:12px;margin-top:8px;font-weight:600">
                🧾 <b>${L("Salary slip", "Slip gaji")} #${e.args[1]}</b><br>
+               ${L("Block", "Blok")}: <b>#${e.blockNumber}</b>${stamps[e.blockNumber] ? " · " + new Date(stamps[e.blockNumber] * 1000).toLocaleString("sv-SE") : ""}<br>
                ${L("Agent", "Agen")}: ${short(who)}<br>
                ${clear[last] !== undefined ? `${L("Agent last paid (current)", "Terakhir dibayar agen (saat ini)")}: <b>${fmt6(BigInt(clear[last]))} cUSDCMock</b><br>` : ""}
                ${clear[total] !== undefined ? `${L("Agent total paid (current)", "Total dibayar agen (saat ini)")}: <b>${fmt6(BigInt(clear[total]))} cUSDCMock</b><br>` : ""}
