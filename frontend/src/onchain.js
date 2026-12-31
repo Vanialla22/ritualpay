@@ -576,6 +576,28 @@ document.addEventListener("click", async e => {
     toast(L("Wallet disconnected", "Wallet terputus"));
   }
 });
+
+/* OKX in-app provider returns nonstandard errors for eth_call /
+   eth_estimateGas ("could not coalesce error", real phone 31 Dec),
+   which killed every write while decrypt (sign only) worked.
+   Route reads to public RPC, answer estimateGas locally (every
+   write already carries an explicit gasLimit), send the rest to
+   the wallet untouched. */
+function wrappedEthereum() {
+  return {
+    request: async ({ method, params }) => {
+      if (method === "eth_estimateGas") return "0x1e8480"; // 2,000,000
+      if (method === "eth_call") {
+        const [tx, block] = params || [];
+        return await readProvider.call({ to: tx.to, data: tx.data, from: tx.from, value: tx.value });
+      }
+      if (method === "eth_chainId") return CHAIN_HEX;
+      return ethereum.request({ method, params });
+    },
+    on: (...a) => ethereum.on?.(...a),
+    removeListener: (...a) => ethereum.removeListener?.(...a),
+  };
+}
 async function connect(btn) {
   ethereum = pickInjected();
   if (!ethereum) {
@@ -588,7 +610,7 @@ async function connect(btn) {
     const accounts = await ethereum.request({ method: "eth_requestAccounts" });
     await ensureChain();
     account = ethers.getAddress(accounts[0]);
-    const bp = new ethers.BrowserProvider(ethereum, CHAIN_ID);
+    const bp = new ethers.BrowserProvider(wrappedEthereum(), CHAIN_ID);
     signer = await bp.getSigner();
     sdk = null; // rebuilt lazily with this wallet
     const cb = $("#connectBtn");
@@ -621,7 +643,7 @@ async function connectWalletConnect(btn) {
     ethereum = wcProvider;
     await ensureChain(); // switch-first; may repair the session on 97, wcAccounts refreshes there
     account = ethers.getAddress(wcAccounts[0]);
-    signer = await new ethers.BrowserProvider(ethereum, CHAIN_ID).getSigner();
+    signer = await new ethers.BrowserProvider(wrappedEthereum(), CHAIN_ID).getSigner();
     sdk = null; // rebuilt lazily with this wallet
     if (cb) cb.textContent = "● " + short(account);
     updateConnectUI();
@@ -678,7 +700,7 @@ async function restoreWalletConnect() {
     ethereum = wcProvider;
     wcAccounts = wcProvider.accounts;
     account = ethers.getAddress(wcAccounts[0]);
-    signer = await new ethers.BrowserProvider(ethereum, CHAIN_ID).getSigner();
+    signer = await new ethers.BrowserProvider(wrappedEthereum(), CHAIN_ID).getSigner();
     sdk = null;
     const cb = $("#connectBtn");
     updateConnectUI();
@@ -701,7 +723,7 @@ async function requireWallet(btn) {
 function getSdk() {
   if (!sdk) sdk = new ZamaSDK(createConfig({
     chains: [{ ...bscTestnet, network: RPC }],
-    ethereum,
+    ethereum: wrappedEthereum(),
     relayers: { [bscTestnet.id]: web({ offloadEncrypt: false, timeout: 5 * 60_000 }) },
   }));
   return sdk;
@@ -1099,7 +1121,7 @@ function wire() {
   const inj = pickInjected();
   if (inj) inj.request({ method: "eth_accounts" }).then(async accs => {
     if (accs?.length) { ethereum = inj; account = ethers.getAddress(accs[0]);
-      signer = await new ethers.BrowserProvider(inj, CHAIN_ID).getSigner();
+      signer = await new ethers.BrowserProvider(wrappedEthereum(), CHAIN_ID).getSigner();
       const cb = $("#connectBtn"); if (cb) cb.textContent = "● " + short(account);
       refreshReads(); }
   }).catch(() => {});
