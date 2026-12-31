@@ -36,9 +36,10 @@ const RPCS = [RPC,
   "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
   "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
   "https://bsc-testnet-dataseed.bnbchain.org"];
-const readProvider = new ethers.FallbackProvider(
-  RPCS.map((u, i) => ({ provider: new ethers.JsonRpcProvider(u, CHAIN_ID), priority: i + 1, stallTimeout: 2500 })),
-  CHAIN_ID, { quorum: 1 });
+/* Single provider with static network: FallbackProvider in browser
+   threw "no runners?!" on getBlockNumber (31 Dec). RPC fallback is
+   handled by trying RPCS in order for raw reads where needed. */
+const readProvider = new ethers.JsonRpcProvider(RPC, CHAIN_ID, { staticNetwork: true });
 let ethereum = null, signer = null, account = null, sdk = null;
 let myContract = localStorage.getItem(LS_KEY) || null;
 const activeContract = () => myContract || CANONICAL;
