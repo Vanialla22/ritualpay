@@ -30,7 +30,15 @@ const toastAction = (m, label, fn) => window.RP?.toastAction ? window.RP.toastAc
 const fmt6 = v => (Number(v) / 1e6).toLocaleString(lang() === "id" ? "id-ID" : "en-US",
   { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 
-const readProvider = new ethers.JsonRpcProvider(RPC);
+/* RPC fallback (Vanilla, 31 Dec): one public RPC dying (publicnode
+   403) must not take the whole app down. First healthy wins. */
+const RPCS = [RPC,
+  "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+  "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
+  "https://bsc-testnet-dataseed.bnbchain.org"];
+const readProvider = new ethers.FallbackProvider(
+  RPCS.map((u, i) => ({ provider: new ethers.JsonRpcProvider(u, CHAIN_ID), priority: i + 1, stallTimeout: 2500 })),
+  CHAIN_ID, { quorum: 1 });
 let ethereum = null, signer = null, account = null, sdk = null;
 let myContract = localStorage.getItem(LS_KEY) || null;
 const activeContract = () => myContract || CANONICAL;
