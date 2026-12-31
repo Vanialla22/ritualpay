@@ -624,6 +624,7 @@ async function refreshNetworkLabel() {
   let cid = null;
   try { cid = (await onTestnet()) ? CHAIN_ID : await currentChainId().catch(() => null); } catch (_) {}
   const pill = $("#netPillText"), dot = $("#netPillDot");
+  const pillBtn = $("#netPill"); if (pillBtn) pillBtn.hidden = !account;
   if (!account || cid === CHAIN_ID) {
     if (el) { el.textContent = L("Connected · BSC testnet (97) ✓", "Tersambung · BSC testnet (97) ✓"); el.style.color = "var(--muted)"; }
     if (pill) pill.textContent = "BNB Smart Chain Testnet";
