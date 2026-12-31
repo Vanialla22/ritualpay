@@ -19,6 +19,20 @@ RitualPay explores a more private way to pay AI agents: salary amounts, payroll 
 
 ---
 
+## Feature by feature
+
+| Feature | What it does | Proof |
+|---|---|---|
+| Multi pay | Pay 2–5 agents in **one transaction**, one Zama proof, amounts encrypted | Batch tx `0xe5e91870…3e9a2` (2 agents, real phone, 31 Dec 2026) |
+| Over-cap settles 0 | A row above the encrypted cap settles encrypted **0** — not clamped, not reverted, other rows still pay | Cap 1,000 → pay 1,100 settled 0; batch with one over-cap row paid the other (31 Dec 2026) |
+| MCP server | Human prompts, AI agent executes payday via local stdio MCP (5 tools), employer key stays local | MCP multi-pay tx `0x0fc1e3dc…ca32` status 1, block 151598682 |
+| Encrypted cap | Salary cap stored as FHE ciphertext, checked with `FHE.le` + `FHE.select` | Set-cap tx in Activity, read live from contract events |
+| Selective disclosure | `grantAuditor` lets a chosen auditor decrypt totals; public sees nothing | Privacy tab in the live demo |
+| Activity from chain | Activity reads the active contract's events via RPC — same source BscScan shows | Live demo, Activity tab |
+| No-connect test | Explore the MCP panel and live status without wallet, API key, or token | https://ritualpay.vercel.app/?judge=1 |
+| WalletConnect + browser wallet | One Connect button, dropdown choice, BSC testnet only | Full flow proven on a real phone (OKX dapp, 31 Dec 2026) |
+| RPC fallback | 4 BSC testnet RPCs, first healthy wins | Survived publicnode 403/Cloudflare outages |
+
 ## The problem
 
 AI agents are becoming useful workers in digital workflows. Some may need recurring payments, task-based compensation, or a payroll system.
