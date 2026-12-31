@@ -1149,13 +1149,17 @@ async function refreshPayslips() {
     const evs = await queryEvents(r, r.filters.PayrollSent(), head);
     const mine = evs.filter(e => e.args[0].toLowerCase() === account.toLowerCase());
     const rows = (mine.length ? mine : evs).slice(-8).reverse();
+    const stamps = {};
+    await Promise.all([...new Set(rows.map(e => e.blockNumber))].map(async b => {
+      try { stamps[b] = (await readProvider.getBlock(b)).timestamp; } catch (_) {}
+    }));
     if (!rows.length) { list.innerHTML = `<p style="color:var(--muted);font-size:13px">${L("No payslips yet on this contract.", "Belum ada nota di kontrak ini.")}</p>`; return; }
     list.innerHTML = "";
     for (const e of rows) {
       const d = document.createElement("div");
       d.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #2a2a22";
       d.innerHTML = `<div style="flex:1;min-width:0"><b style="font-size:14px">🧾 ${L("Payslip", "Nota gaji")} #${e.args[1]}</b>
-        <div style="color:var(--muted);font-size:12px">${short(e.args[0])} · <a target="_blank" rel="noopener" href="https://testnet.bscscan.com/tx/${e.transactionHash}">${e.transactionHash.slice(0, 10)}…${e.transactionHash.slice(-4)} ↗</a></div>
+        <div style="color:var(--muted);font-size:12px">${stamps[e.blockNumber] ? new Date(stamps[e.blockNumber] * 1000).toLocaleString(lang() === "id" ? "id-ID" : "en-GB") : "#" + e.blockNumber} · ${short(e.args[0])} · <a target="_blank" rel="noopener" href="https://testnet.bscscan.com/tx/${e.transactionHash}">${e.transactionHash.slice(0, 10)}…${e.transactionHash.slice(-4)} ↗</a></div>
         <div class="payslip-amt" style="font-weight:800;color:var(--yellow)">•••••• cUSDCMock 🔒</div></div>
         <button class="icon-btn payslip-eye" aria-label="Decrypt payslip" title="Decrypt">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
@@ -1172,11 +1176,16 @@ async function refreshPayslips() {
           toast(L("Sign the decrypt permission in your wallet", "Tanda tangani izin dekripsi di wallet kamu"));
           const clear = await raceTimeout(getSdk().decryption.decryptValues(inputs),
             timeoutMs("decrypt", 90000), L("Decrypt timed out after 90s", "Dekripsi timeout setelah 90 detik"));
-          amt.textContent =
-            (clear[last] !== undefined ? `${L("last paid", "terakhir")} ${fmt6(BigInt(clear[last]))}` : "") +
-            (clear[total] !== undefined ? ` · total ${fmt6(BigInt(clear[total]))}` : "") + " cUSDCMock";
+          amt.innerHTML =
+            `<div style="background:#fff8e1;color:#1a1a12;border-radius:12px;padding:12px;margin-top:8px;font-weight:600">
+               🧾 <b>${L("Salary slip", "Slip gaji")} #${e.args[1]}</b><br>
+               ${L("Agent", "Agen")}: ${short(e.args[0])}<br>
+               ${clear[last] !== undefined ? `${L("Last paid", "Terakhir dibayar")}: <b>${fmt6(BigInt(clear[last]))} cUSDCMock</b><br>` : ""}
+               ${clear[total] !== undefined ? `${L("Total paid", "Total dibayar")}: <b>${fmt6(BigInt(clear[total]))} cUSDCMock</b><br>` : ""}
+               <span style="color:#6b6b55;font-size:12px">${L("Decrypted for you only · auto-hides in 10s", "Didekripsi untukmu saja · sembunyi 10 dtk")}</span>
+             </div>`;
           toast(L("Decrypted ✓ only you see this", "Terdekripsi ✓ hanya kamu yang lihat"));
-          setTimeout(() => { amt.textContent = "•••••• cUSDCMock 🔒"; }, 10000);
+          setTimeout(() => { amt.innerHTML = "•••••• cUSDCMock 🔒"; }, 10000);
         } catch (err) { toast(L("Decrypt failed: ", "Dekripsi gagal: ") + errText(err)); }
         finally { busy(btn, false); }
       });
