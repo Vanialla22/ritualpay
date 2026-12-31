@@ -742,7 +742,12 @@ async function requireWallet(btn) {
 let sdkOffload = false;
 function getSdk() {
   if (!sdk) sdk = new ZamaSDK(createConfig({
-    chains: [{ ...bscTestnet, network: RPC }],
+    chains: [{ ...bscTestnet, network: RPC,
+      // SDK default key-verification RPC is Sepolia publicnode,
+      // now behind Cloudflare (encryption died 31 Dec). Override.
+      keyVerification: { ...bscTestnet.keyVerification,
+        chain: { ...bscTestnet.keyVerification.chain,
+          network: "https://sepolia.drpc.org" } } }],
     ethereum: wrappedEthereum(),
     relayers: { [bscTestnet.id]: web({ offloadEncrypt: sdkOffload, timeout: 5 * 60_000 }) },
   }));
