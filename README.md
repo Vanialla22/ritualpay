@@ -25,6 +25,7 @@ RitualPay explores a more private way to pay AI agents: salary amounts, payroll 
 |---|---|---|
 | Multi pay | Pay 2–10 agents in **one transaction**, one Zama proof, amounts encrypted | Batch tx `0xe5e91870…3e9a2` (2 agents, real phone, 31 Dec 2026) |
 | Over-cap settles 0 | A row above the encrypted cap settles encrypted **0** — not clamped, not reverted, other rows still pay | Cap 1,000 → pay 1,100 settled 0; batch with one over-cap row paid the other (31 Dec 2026) |
+| Encrypted payslips | Every payment leaves an encrypted salary slip (per paymentId, per item in a batch). Tap the eye, sign, and the slip decrypts fullscreen — dispute/audit proof without exposing other salaries. Over-cap items show **0 (over cap — settled 0)** | v3 batch tx `0x049960e8…1069a`: slips 100 / 200 / over-cap 0; real-phone slip #2 450 + #3 over-cap 0 (31 Dec 2026) |
 | MCP server | Human prompts, AI agent executes payday via local stdio MCP (5 tools), employer key stays local | MCP multi-pay tx `0x0fc1e3dc…ca32` status 1, block 151598682 |
 | Encrypted cap | Salary cap stored as FHE ciphertext, checked with `FHE.le` + `FHE.select` | Set-cap tx in Activity, read live from contract events |
 | Selective disclosure | `grantAuditor` lets a chosen auditor decrypt totals; public sees nothing | Privacy tab in the live demo |
