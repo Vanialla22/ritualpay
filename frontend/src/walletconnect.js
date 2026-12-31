@@ -26,7 +26,7 @@
 import { EthereumProvider } from "@walletconnect/ethereum-provider";
 
 const PROJECT_ID = "e95fc89b0a43c173e350e8f48ee3fcee";
-const RPC = "https://bsc-testnet-rpc.publicnode.com";
+const RPC = "https://bsc-testnet.bnbchain.org";
 
 export async function createWalletConnectProvider() {
   return EthereumProvider.init({
