@@ -322,6 +322,52 @@ async function recoverPendingTx() {
   }
 }
 
+
+/* Activity from chain (Vanilla, 31 Dec): read the active contract's
+   events via RPC logs — same source BscScan shows, no API key.
+   PayrollSent per agent row, SalaryCapSet, AuditorGranted. */
+async function refreshChainActivity() {
+  try {
+    const r = ritualRead();
+    const head = await readProvider.getBlockNumber();
+    const from = Math.max(0, head - 200000);
+    const [pays, caps, audits] = await Promise.all([
+      r.queryFilter(r.filters.PayrollSent(), from, head),
+      r.queryFilter(r.filters.SalaryCapSet(), from, head),
+      r.queryFilter(r.filters.AuditorGranted(), from, head)]);
+    const rows = [];
+    const byTx = {};
+    for (const e of pays) (byTx[e.transactionHash] ??= []).push(e);
+    for (const [hash, evs] of Object.entries(byTx))
+      rows.push({ hash, block: evs[0].blockNumber,
+        label: evs.length > 1
+          ? L(`Batch pay — ${evs.length} agents (encrypted)`, `Batch pay — ${evs.length} agen (terenkripsi)`)
+          : L(`Pay agent ${short(evs[0].args[0])} (encrypted)`, `Bayar agen ${short(evs[0].args[0])} (terenkripsi)`) });
+    for (const e of caps) rows.push({ hash: e.transactionHash, block: e.blockNumber,
+      label: L("Set encrypted cap", "Pasang batas terenkripsi") });
+    for (const e of audits) rows.push({ hash: e.transactionHash, block: e.blockNumber,
+      label: L(`Auditor granted ${short(e.args[1])}`, `Auditor diberi izin ${short(e.args[1])}`) });
+    rows.sort((a, b) => b.block - a.block);
+    const box = $("#liveActivity"); if (!box) return;
+    box.innerHTML = "";
+    rows.slice(0, 20).forEach(item => renderActivity(item, false));
+    const home = $("#homeActivity");
+    if (home && rows.length) {
+      home.innerHTML = "";
+      rows.slice(0, 3).forEach(item => {
+        const d = document.createElement("div"); d.className = "act";
+        d.innerHTML = `<div class="ic ok">✓</div><div><b></b><span><a target="_blank" rel="noopener"></a></span></div><time></time>`;
+        d.querySelector("b").textContent = item.label;
+        const a = d.querySelector("a");
+        a.href = "https://testnet.bscscan.com/tx/" + item.hash;
+        a.textContent = item.hash.slice(0, 10) + "…" + item.hash.slice(-4) + " ↗";
+        d.querySelector("time").textContent = "#" + item.block;
+        home.appendChild(d);
+      });
+    }
+  } catch { /* RPC hiccup: keep local activity */ }
+}
+
 /* ---------- live reads (no wallet needed) ---------- */
 export async function refreshReads(announce = false) {
   try {
@@ -351,6 +397,7 @@ export async function refreshReads(announce = false) {
       `${L("Active contract", "Kontrak aktif")} <code>${activeContract()}</code>${mine ? " (" + L("yours", "milikmu") + ")" : " (" + L("canonical proof", "bukti kanonis") + ")"}` +
       `<br>employer <code>${short(employer)}</code> · paymentCount <b>${count}</b> · ` +
       `${L("salary cap", "batas gaji")} ${capHandle === ZERO_HANDLE ? L("not set", "belum dipasang") : "<code>" + short(capHandle) + "</code> 🔒"}` + extra);
+    refreshChainActivity();
     if (announce) toast(L(`Live: ${count} payments settled ✓`, `Live: ${count} pembayaran selesai ✓`));
     return { count, employer, capHandle };
   } catch (e) {
