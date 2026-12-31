@@ -338,7 +338,7 @@ async function queryEvents(contract, filter, head, span = 60000) {
     catch (_) { /* one chunk failing must not kill the list */ }
     if (out.length >= 40) break;
   }
-  return out.sort((a, b) => a.blockNumber - b.blockNumber);
+  return out.sort((a, b) => b.blockNumber - a.blockNumber);
 }
 
 async function refreshChainActivity() {
@@ -1160,7 +1160,7 @@ async function refreshPayslips() {
           transactionHash: x.hash, label: x.label }));
     }
     const mine = evs.filter(e => e.args[0].toLowerCase() === account.toLowerCase());
-    const rows = (mine.length ? mine : evs).slice(-8).reverse();
+    const rows = (mine.length ? mine : evs).slice(0, 8); // newest first
     const stamps = {};
     await Promise.all([...new Set(rows.map(e => e.blockNumber))].map(async b => {
       try { stamps[b] = (await readProvider.getBlock(b)).timestamp; } catch (_) {}
