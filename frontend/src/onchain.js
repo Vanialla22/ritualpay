@@ -580,9 +580,14 @@ async function connectWalletConnect(btn) {
     sdk = null; // rebuilt lazily with this wallet
     if (cb) cb.textContent = "● " + short(account);
     toast(L("WalletConnect connected", "WalletConnect tersambung") + " " + short(account) + " · BSC testnet ✓");
-    ethereum.on?.("accountsChanged", () => location.reload());
-    ethereum.on?.("chainChanged", () => location.reload());
-    ethereum.on?.("disconnect", () => location.reload());
+    // NO reload on chain/accounts change for WalletConnect: the wallet
+    // app switch fires these, and reloading dropped the connected
+    // state mid-sign (real OKX test 31 Dec: decrypt sign -> back to
+    // web disconnected). Veil Duel restores the session instead.
+    ethereum.on?.("disconnect", () => {
+      account = null; signer = null;
+      const b = $("#connectBtn"); if (b) b.textContent = "Connect wallet ▾";
+    });
     await refreshReads();
     return account;
   } catch (e) {
@@ -615,8 +620,28 @@ async function connectWalletConnect(btn) {
     if (account && cb) cb.textContent = "● " + short(account);
   }
 }
+async function restoreWalletConnect() {
+  try {
+    const has = Object.keys(localStorage).some(k => k.startsWith("wc@2:"));
+    if (!has) return false;
+    if (!wcProvider) {
+      const mod = await import(new URL("./walletconnect.js", import.meta.url).href);
+      wcProvider = await mod.createWalletConnectProvider();
+    }
+    if (!wcProvider.session || !wcProvider.accounts?.length) return false;
+    ethereum = wcProvider;
+    wcAccounts = wcProvider.accounts;
+    account = ethers.getAddress(wcAccounts[0]);
+    signer = await new ethers.BrowserProvider(ethereum).getSigner();
+    sdk = null;
+    const cb = $("#connectBtn");
+    if (cb) cb.textContent = "● " + short(account);
+    return true;
+  } catch (_) { return false; }
+}
 async function requireWallet(btn) {
   if (account && signer) { await ensureChain(); return true; }
+  if (await restoreWalletConnect()) { await ensureChain(); return true; }
   if (pickInjected()) return !!(await connect(btn));
   // No injected wallet: open the one-button dropdown so the user can
   // pick WalletConnect instead of hitting a dead end.
