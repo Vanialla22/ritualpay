@@ -1178,13 +1178,20 @@ async function refreshPayslips() {
       }
       const d = document.createElement("div");
       d.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #2a2a22";
-      d.innerHTML = `<div style="flex:1;min-width:0"><b style="font-size:14px">🧾 ${L("Payslip", "Nota gaji")} #${e.args[1]}</b>
-        <div style="color:var(--muted);font-size:12px">${stamps[e.blockNumber] ? new Date(stamps[e.blockNumber] * 1000).toLocaleString(lang() === "id" ? "id-ID" : "en-GB") : "#" + e.blockNumber} · ${short(e.args[0])} · <a target="_blank" rel="noopener" href="https://testnet.bscscan.com/tx/${e.transactionHash}">${e.transactionHash.slice(0, 10)}…${e.transactionHash.slice(-4)} ↗</a></div>
-        <div class="payslip-amt" style="font-weight:800;color:var(--yellow)">•••••• cUSDCMock 🔒</div></div>
+      d.innerHTML = `<div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+          <b style="font-size:15px">${e.label || L("Payroll", "Gaji")}</b>
+          <span class="payslip-amt" style="font-weight:800;color:#ff6b6b;white-space:nowrap">-•••••• cUSDCMock</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:2px">
+          <span>${stamps[e.blockNumber] ? new Date(stamps[e.blockNumber] * 1000).toLocaleString("sv-SE") : "#" + e.blockNumber}</span>
+          <span>${L("Completed", "Selesai")} · <a target="_blank" rel="noopener" href="https://testnet.bscscan.com/tx/${e.transactionHash}">${e.transactionHash.slice(0, 8)}… ↗</a></span>
+        </div>
+        <div class="payslip-slip"></div></div>
         <button class="icon-btn payslip-eye" aria-label="Decrypt payslip" title="Decrypt">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
       d.querySelector(".payslip-eye").addEventListener("click", async ev => {
-        const btn = ev.currentTarget, amt = d.querySelector(".payslip-amt");
+        const btn = ev.currentTarget, amt = d.querySelector(".payslip-slip");
         if (!await requireWallet(btn)) return;
         busy(btn, true, "…");
         try {
