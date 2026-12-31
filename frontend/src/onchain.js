@@ -604,6 +604,7 @@ async function updateConnectUI() {
   if (!on) return;
   const addrEl = $("#accountAddr");
   if (addrEl) addrEl.textContent = account;
+  refreshNetworkLabel();
   const balEl = $("#accountTbnb");
   if (balEl) {
     balEl.textContent = "tBNB: …";
@@ -613,6 +614,31 @@ async function updateConnectUI() {
     } catch (_) { balEl.textContent = "tBNB: —"; }
   }
 }
+
+/* Network label in connected menu (Vanilla, 31 Dec): shows BSC
+   testnet 97 when right, "Wrong network" in red when not; tapping
+   it switches (injected + WalletConnect, rewel handled by
+   ensureChain switch-first / session repair). */
+async function refreshNetworkLabel() {
+  const el = $("#networkLabel"); if (!el || !account) return;
+  let cid = null;
+  try { cid = (await onTestnet()) ? CHAIN_ID : await currentChainId().catch(() => null); } catch (_) {}
+  if (cid === CHAIN_ID) {
+    el.textContent = L("Connected · BSC testnet (97) ✓", "Tersambung · BSC testnet (97) ✓");
+    el.style.color = "var(--muted)";
+  } else {
+    el.textContent = L("⚠ Wrong network — tap to switch to BSC testnet (97)",
+                       "⚠ Jaringan salah — ketuk untuk pindah ke BSC testnet (97)");
+    el.style.color = "#ff6b6b"; el.style.fontWeight = "800";
+  }
+}
+document.addEventListener("click", async e => {
+  if (!e.target.closest("#networkLabel") || !account) return;
+  try { await ensureChain(); toast(L("BSC testnet ✓", "BSC testnet ✓")); }
+  catch (err) { toast(errText(err)); }
+  refreshNetworkLabel();
+});
+
 document.addEventListener("click", async e => {
   if (e.target.closest("#copyAccountBtn") && account) {
     try { await navigator.clipboard.writeText(account); toast(L("Address copied ✓", "Alamat disalin ✓")); }
