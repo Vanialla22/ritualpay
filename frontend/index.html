@@ -742,7 +742,7 @@ window.RP={toast,toastAction,get lang(){return lang;},go};
 <script>
 /* Light live read; heavy Zama SDK bundle (6.4MB WASM) lazy-loads on first wallet action */
 (async()=>{try{
-  const r=await fetch("https://bsc-testnet-rpc.publicnode.com",{method:"POST",headers:{"Content-Type":"application/json"},
+  const r=await fetch("https://bsc-testnet.bnbchain.org",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:"0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97",data:"0x0937e68a"},"latest"]})});
   const j=await r.json();document.querySelector("#payCount").textContent=parseInt(j.result,16);
   const cs=document.querySelector("#chainStatus");
@@ -991,7 +991,7 @@ node mcp/ritualpay-mcp.mjs</pre>
   document.getElementById("mcpTest").onclick=async function(){
     var out=document.getElementById("mcpOut"); out.textContent="Calling ritualpay_status …";
     try{
-      var r=await fetch("https://bsc-testnet-rpc.publicnode.com",{method:"POST",
+      var r=await fetch("https://bsc-testnet.bnbchain.org",{method:"POST",
         headers:{"content-type":"application/json"},
         body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{
           to:"0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97",

@@ -10,7 +10,7 @@ import { web } from "@zama-fhe/sdk/web";
 import { bscTestnet } from "@zama-fhe/sdk/chains";
 import { RITUALPAY_ABI, RITUALPAY_BYTECODE } from "./ritualpay-artifact.js";
 
-const RPC = "https://bsc-testnet-rpc.publicnode.com";
+const RPC = "https://bsc-testnet.bnbchain.org";
 const CHAIN_ID = 97, CHAIN_HEX = "0x61";
 const CANONICAL = "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97";
 const CUSDC = "0xbD875FBC6048461f703691793049Da082CeF9e78";
