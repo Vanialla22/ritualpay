@@ -12,7 +12,7 @@ import { createConfig } from "@zama-fhe/sdk/ethers";
 import { node } from "@zama-fhe/sdk/node";
 import { bscTestnet } from "@zama-fhe/sdk/chains";
 
-const RPC = process.env.RITUALPAY_RPC || "https://bsc-testnet-rpc.publicnode.com";
+const RPC = process.env.RITUALPAY_RPC || "https://bsc-testnet.bnbchain.org";
 const RITUAL = process.env.RITUALPAY_CONTRACT || "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97";
 const KEY_FILE = process.env.RITUALPAY_KEY_FILE || `${homedir()}/.config/ritualpay/agent.key`;
 const M = 10n ** 6n;
@@ -55,7 +55,10 @@ function parseAmount(v, label = "Amount") {
 let sdk = null;
 function getSdk() {
   if (!sdk) sdk = new ZamaSDK(createConfig({
-    chains: [{ ...bscTestnet, network: RPC }],
+    chains: [{ ...bscTestnet, network: RPC,
+      keyVerification: { ...bscTestnet.keyVerification,
+        chain: { ...bscTestnet.keyVerification.chain,
+          network: "https://sepolia.drpc.org" } } }],
     provider, signer: wallet(),
     relayers: { [bscTestnet.id]: node() },
   }));
