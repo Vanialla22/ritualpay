@@ -1,0 +1,14 @@
+Halo, aku Vanilla. Ini RitualPay, payroll rahasia untuk agen AI. Gajinya jalan onchain, tapi nominalnya tetap terkunci dan tidak bisa diintip publik.
+Masalahnya sederhana. Di blockchain biasa, semua orang bisa melihat siapa dibayar berapa. Untuk tim dan agen AI, data gaji itu sensitif, jadi privasi bukan fitur tambahan, tapi kebutuhan.
+RitualPay dibangun di BNB Smart Chain testnet dengan Zama FHE. Artinya, angka gaji dienkripsi dulu, lalu kontrak tetap bisa menghitung tanpa membuka angka aslinya ke publik.
+Kita mulai dari dashboard. Di sini status jaringan, kontrak, dan jumlah pembayaran terbaca langsung dari chain. Tidak ada angka karangan, semua yang tampil adalah data testnet yang bisa diverifikasi.
+Lalu employer menghubungkan wallet. Wallet inilah yang jadi pemilik payroll, yang menandatangani transaksi, dan yang nanti berhak membuka saldo lewat izin dekripsi.
+Setelah terhubung, employer bisa deploy RitualPay miliknya sendiri. Jadi setiap tim punya kontrak payroll sendiri, bukan numpang di kontrak orang lain.
+Berikutnya, token mock dibungkus menjadi cUSDCMock, token rahasia standar ERC tujuh sembilan delapan empat. Dari titik ini, saldo dan transfer bergerak dalam bentuk terenkripsi.
+Employer lalu menetapkan batas gaji, di demo ini lima ratus. Batas ini juga terenkripsi. Kontrak membandingkan gaji dengan batas memakai FHE, tanpa pernah melihat angka terang.
+Sekarang kita bayar agen sebesar dua ratus lima puluh. Transaksinya tercatat onchain, payment count bertambah, tapi publik hanya melihat handle terenkripsi, bukan nominal gajinya.
+Lalu kita coba bayar sembilan ratus, di atas batas lima ratus. Hasilnya nol. Bukan error, bukan bocor. Kontrak diam diam menolak kelebihan itu, dan saldo tidak berkurang.
+Untuk melihat saldo, employer menekan tombol mata. Muncul permintaan izin dekripsi yang harus ditandatangani wallet. Tanpa tanda tangan pemilik, angka tetap tertutup untuk semua orang.
+Setelah izin diberikan, saldo terbuka: tujuh ratus lima puluh. Seribu dikurangi dua ratus lima puluh, dan percobaan sembilan ratus tadi tidak mengurangi apa pun. Buktinya cocok.
+Terakhir, semua aktivitas tercatat dengan hash transaksi yang bisa dicek di explorer. Auditor pun bisa diberi akses selektif, jadi transparan untuk yang berhak, rahasia untuk publik.
+Itulah RitualPay dari Vanilla. Your payroll, your privacy. Payroll agen AI yang rahasia, terverifikasi onchain, dan siap dikembangkan ke mainnet. Terima kasih sudah menonton.

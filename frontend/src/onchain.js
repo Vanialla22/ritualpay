@@ -12,7 +12,7 @@ import { RITUALPAY_ABI, RITUALPAY_BYTECODE } from "./ritualpay-artifact.js";
 
 const RPC = "https://bsc-testnet.bnbchain.org";
 const CHAIN_ID = 97, CHAIN_HEX = "0x61";
-const CANONICAL = "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97";
+const CANONICAL = "0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be"; // v3: batch 2-10 + payslips
 const CUSDC = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const USDC = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const ZERO_HANDLE = "0x" + "0".repeat(64);
@@ -1042,7 +1042,7 @@ const BATCH_PRESETS = [
 function addBatchRow(addr = "", amt = "") {
   const wrap = $("#batchRows"); if (!wrap) return;
   if (wrap.children.length >= 5)
-    return toast(L("Multi pay is max 5 agents per transaction",
+    return toast(L("Multi pay is max 10 agents per transaction",
                    "Multi pay maksimal 5 agen per transaksi"));
   const row = document.createElement("div");
   row.className = "batch-row";
@@ -1080,9 +1080,9 @@ async function batchPay(btn) {
         $("#payAmt")?.focus();
       });
   }
-  if (filled.length < 2 || filled.length > 5)
-    return toast(L("Multi pay needs 2-5 agents — fill address + amount per row",
-                   "Multi pay butuh 2-5 agen — isi alamat + nominal tiap baris"));
+  if (filled.length < 2 || filled.length > 10)
+    return toast(L("Multi pay needs 2-10 agents — fill address + amount per row",
+                   "Multi pay butuh 2-10 agen — isi alamat + nominal tiap baris"));
   const rows = [];
   for (const { addr, amtStr } of filled) {
     const amt = parseAmt(amtStr || "");
@@ -1199,32 +1199,44 @@ async function refreshPayslips() {
         if (!await requireWallet(btn)) return;
         busy(btn, true, "…");
         try {
-          let who = account;
-          let [last, total] = await Promise.all([r.lastPaid(who), r.totalPaid(who)]);
-          if (last === ZERO_HANDLE && total === ZERO_HANDLE) {
-            for (const cand of ["0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15",
-                                "0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"]) {
-              const [l2, t2] = await Promise.all([r.lastPaid(cand), r.totalPaid(cand)]);
-              if (l2 !== ZERO_HANDLE || t2 !== ZERO_HANDLE) { who = cand; last = l2; total = t2; break; }
-            }
-          }
+          // v3: decrypt THIS payment's payslip handle when available.
+          let who = e.args[0], last = ZERO_HANDLE, total = ZERO_HANDLE, slipAmount = null;
+          try {
+            const slip = await r.payslip(e.args[1]);
+            if (slip[2] !== ZERO_HANDLE) { who = slip[0]; slipAmount = slip[2]; }
+          } catch (_) { /* v2 contract: totals fallback below */ }
+          [last, total] = await Promise.all([
+            r.lastPaid(who).catch(() => ZERO_HANDLE),
+            r.totalPaid(who).catch(() => ZERO_HANDLE)]);
           const inputs = [];
+          if (slipAmount) inputs.push({ encryptedValue: slipAmount, contractAddress: activeContract() });
           if (last !== ZERO_HANDLE) inputs.push({ encryptedValue: last, contractAddress: activeContract() });
           if (total !== ZERO_HANDLE) inputs.push({ encryptedValue: total, contractAddress: activeContract() });
           if (!inputs.length) { amt.textContent = L("Nothing to decrypt for this wallet", "Tidak ada yang didekripsi untuk wallet ini"); return; }
           toast(L("Sign the decrypt permission in your wallet", "Tanda tangani izin dekripsi di wallet kamu"));
           const clear = await raceTimeout(getSdk().decryption.decryptValues(inputs),
             timeoutMs("decrypt", 90000), L("Decrypt timed out after 90s", "Dekripsi timeout setelah 90 detik"));
-          amt.innerHTML =
-            `<div style="background:#fff8e1;color:#1a1a12;border-radius:12px;padding:12px;margin-top:8px;font-weight:600">
+          const slipHtml =
+            `<div style="background:#fff8e1;color:#1a1a12;border-radius:16px;padding:22px;font-weight:600;max-width:420px;width:100%">
                🧾 <b>${L("Salary slip", "Slip gaji")} #${e.args[1]}</b><br>
                ${L("Block", "Blok")}: <b>#${e.blockNumber}</b>${stamps[e.blockNumber] ? " · " + new Date(stamps[e.blockNumber] * 1000).toLocaleString("sv-SE") : ""}<br>
                ${L("Agent", "Agen")}: ${short(who)}<br>
                ${clear[last] !== undefined ? `${L("Agent last paid (current)", "Terakhir dibayar agen (saat ini)")}: <b>${fmt6(BigInt(clear[last]))} cUSDCMock</b><br>` : ""}
                ${clear[total] !== undefined ? `${L("Agent total paid (current)", "Total dibayar agen (saat ini)")}: <b>${fmt6(BigInt(clear[total]))} cUSDCMock</b><br>` : ""}
                <span style="color:#6b6b55;font-size:12px">${L("Per-payment amounts stay encrypted on-chain; the slip shows the agent's current totals.", "Nominal per pembayaran tetap terenkripsi on-chain; slip menampilkan total agen saat ini.")}</span><br>
+               ${slipAmount && clear[slipAmount] !== undefined ? `${L("This payment", "Pembayaran ini")}: <b>${fmt6(BigInt(clear[slipAmount]))} cUSDCMock</b><br>` : ""}
                <span style="color:#6b6b55;font-size:12px">${L("Decrypted for you only · auto-hides in 10s", "Didekripsi untukmu saja · sembunyi 10 dtk")}</span>
+               <button id="slipClose" style="display:block;width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#1a1a12;color:#ffd60a;font-weight:800">← ${L("Back", "Kembali")} / Close</button>
              </div>`;
+          let ov = document.getElementById("slipOverlay");
+          if (!ov) { ov = document.createElement("div"); ov.id = "slipOverlay";
+            ov.style.cssText = "position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:20px";
+            document.body.appendChild(ov); }
+          ov.innerHTML = slipHtml; ov.style.display = "flex";
+          const closeSlip = () => { ov.style.display = "none"; };
+          ov.querySelector("#slipClose").addEventListener("click", closeSlip);
+          ov.addEventListener("click", ev2 => { if (ev2.target === ov) closeSlip(); });
+          setTimeout(closeSlip, 10000);
           toast(L("Decrypted ✓ only you see this", "Terdekripsi ✓ hanya kamu yang lihat"));
           setTimeout(() => { amt.innerHTML = "•••••• cUSDCMock 🔒"; }, 10000);
         } catch (err) { toast(L("Decrypt failed: ", "Dekripsi gagal: ") + errText(err)); }

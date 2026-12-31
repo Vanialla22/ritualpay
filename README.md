@@ -23,7 +23,7 @@ RitualPay explores a more private way to pay AI agents: salary amounts, payroll 
 
 | Feature | What it does | Proof |
 |---|---|---|
-| Multi pay | Pay 2–5 agents in **one transaction**, one Zama proof, amounts encrypted | Batch tx `0xe5e91870…3e9a2` (2 agents, real phone, 31 Dec 2026) |
+| Multi pay | Pay 2–10 agents in **one transaction**, one Zama proof, amounts encrypted | Batch tx `0xe5e91870…3e9a2` (2 agents, real phone, 31 Dec 2026) |
 | Over-cap settles 0 | A row above the encrypted cap settles encrypted **0** — not clamped, not reverted, other rows still pay | Cap 1,000 → pay 1,100 settled 0; batch with one over-cap row paid the other (31 Dec 2026) |
 | MCP server | Human prompts, AI agent executes payday via local stdio MCP (5 tools), employer key stays local | MCP multi-pay tx `0x0fc1e3dc…ca32` status 1, block 151598682 |
 | Encrypted cap | Salary cap stored as FHE ciphertext, checked with `FHE.le` + `FHE.select` | Set-cap tx in Activity, read live from contract events |
@@ -48,7 +48,7 @@ RitualPay uses Zama's FHE technology and ERC-7984 confidential tokens on BNB Cha
 - **Encrypted salary amounts:** salary values are stored and processed as FHE ciphertexts (`euint64`).
 - **Encrypted payroll cap:** the contract can check a payment against an encrypted cap without revealing the salary amount.
 - **Encrypted totals and balances:** payroll totals and token balances remain encrypted.
-- **Single payments and batch payments:** pay one agent or pay 2–5 agents in a single transaction.
+- **Single payments and batch payments:** pay one agent or pay 2–10 agents in a single transaction.
 - **Selective disclosure:** the employer, the recipient agent, and an explicitly authorized auditor can decrypt permitted information.
 - **Wallet-controlled transactions:** users approve transactions with their own wallet. The frontend does not collect private keys.
 - **One Connect button, two ways in:** the Connect menu offers a browser wallet (injected, e.g. MetaMask/Trust) or WalletConnect (Reown) to scan a QR / pick a wallet app from a normal mobile browser. WalletConnect loads as a separate lazy bundle only when chosen, and both paths feed the same signer, so every feature works either way. BSC testnet (97) only.
@@ -89,7 +89,7 @@ Authorized parties can decrypt permitted values through the Zama relayer flow an
 
 ## Batch payroll
 
-RitualPay supports paying **2–5 agents in one transaction**.
+RitualPay supports paying **2–10 agents in one transaction**.
 
 The batch flow applies the encrypted cap to each payment row. This means:
 - Valid rows can be paid.
@@ -107,7 +107,7 @@ The interface guides you through the main flow:
 1. **Deploy or import a contract.** You can deploy your own RitualPay contract, or import an existing contract address. The canonical demo contract belongs to its demo employer wallet; it cannot be reassigned because the contract does not include an employer-transfer function.
 2. **Get test tokens.** Mint free USDCMock, wrap it into cUSDCMock, and authorize the operator.
 3. **Set an encrypted cap.** Configure the payroll limit without exposing its value.
-4. **Pay an agent.** Send a single confidential payment or use batch payroll for 2–5 agents.
+4. **Pay an agent.** Send a single confidential payment or use batch payroll for 2–10 agents.
 5. **Review privacy access.** Use the Privacy Center to grant an auditor access where appropriate.
 
 The dashboard supports English and Indonesian and is designed for desktop and mobile.
@@ -312,7 +312,7 @@ Project links:
 
 **RitualPay itu apa?** Aplikasi gajian rahasia buat AI agent di BNB Chain.
 Manusia kasih perintah, agent yang jalanin gajian lewat MCP lokal.
-Gaji 2-5 agent dibayar dalam SATU transaksi, semua nominal terenkripsi
+Gaji 2-10 agent dibayar dalam SATU transaksi, semua nominal terenkripsi
 pakai Zama FHE. Ada batas gaji (cap) yang juga terenkripsi: kalau ada
 yang minta di atas cap, yang cair nol, yang lain tetap dibayar, dan
 nggak ada nominal yang bocor ke publik.

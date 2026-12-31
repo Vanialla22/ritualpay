@@ -13,7 +13,7 @@ import { node } from "@zama-fhe/sdk/node";
 import { bscTestnet } from "@zama-fhe/sdk/chains";
 
 const RPC = process.env.RITUALPAY_RPC || "https://bsc-testnet.bnbchain.org";
-const RITUAL = process.env.RITUALPAY_CONTRACT || "0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97";
+const RITUAL = process.env.RITUALPAY_CONTRACT || "0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be";
 const KEY_FILE = process.env.RITUALPAY_KEY_FILE || `${homedir()}/.config/ritualpay/agent.key`;
 const M = 10n ** 6n;
 const USDC = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
@@ -82,7 +82,7 @@ const TOOLS = [
     inputSchema: { type: "object", required: ["address", "amount"], properties: {
       address: { type: "string", description: "Agent EVM address 0x..." },
       amount: { type: ["number", "string"], description: "Salary in cUSDCMock units, e.g. 250" } } } },
-  { name: "ritualpay_multi_pay", description: "Payday: pay 2-5 agents in ONE transaction, all salaries encrypted, same encrypted cap per row",
+  { name: "ritualpay_multi_pay", description: "Payday: pay 2-10 agents in ONE transaction, all salaries encrypted, same encrypted cap per row",
     inputSchema: { type: "object", required: ["rows"], properties: {
       rows: { type: "array", minItems: 2, maxItems: 5, items: { type: "object",
         required: ["address", "amount"], properties: {
@@ -110,7 +110,7 @@ async function callTool(name, args = {}) {
   }
   if (name === "ritualpay_multi_pay") {
     const rows = args.rows || [];
-    if (rows.length < 2 || rows.length > 5) throw new Error("Multi pay needs 2-5 agents");
+    if (rows.length < 2 || rows.length > 5) throw new Error("Multi pay needs 2-10 agents");
     const micros = rows.map(r => checkRow(r.address, r.amount));
     await assertEmployer(); await assertCap();
     const enc = await encrypt(micros);

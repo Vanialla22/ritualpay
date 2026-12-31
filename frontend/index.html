@@ -547,8 +547,8 @@ footer b{color:var(--yellow)}
 
       <div class="panel contracts">
         <h2 data-en="Live contracts — BSC testnet (chain 97)" data-id="Kontrak live — BSC testnet (chain 97)">Live contracts — BSC testnet (chain 97)</h2>
-        <div class="addr"><b>RitualPay</b><code>0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97</code>
-          <button class="copy-btn" data-copy="0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97" data-en="Copy" data-id="Salin">Copy</button></div>
+        <div class="addr"><b>RitualPay</b><code>0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be</code>
+          <button class="copy-btn" data-copy="0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be" data-en="Copy" data-id="Salin">Copy</button></div>
         <div class="addr"><b>cUSDCMock</b><code>0xbD875FBC6048461f703691793049Da082CeF9e78</code>
           <button class="copy-btn" data-copy="0xbD875FBC6048461f703691793049Da082CeF9e78" data-en="Copy" data-id="Salin">Copy</button></div>
         <div class="addr"><b>USDCMock</b><code>0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC</code>
@@ -618,7 +618,7 @@ footer b{color:var(--yellow)}
         <button class="cta" id="execBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
           <span data-en="Encrypt & execute" data-id="Enkripsi & jalankan">Encrypt &amp; execute</span> →</button>
-        <div class="field" style="margin-top:22px"><label data-en="Step 4b — multi pay / payday (2-5 agents, ONE transaction)" data-id="Langkah 4b — multi pay / gajian (2-5 agen, SATU transaksi)">Step 4b — multi pay / payday (2-5 agents, ONE transaction)</label>
+        <div class="field" style="margin-top:22px"><label data-en="Step 4b — multi pay / payday (2-10 agents, ONE transaction)" data-id="Langkah 4b — multi pay / gajian (2-10 agen, SATU transaksi)">Step 4b — multi pay / payday (2-10 agents, ONE transaction)</label>
           <div id="batchRows"></div>
           <button type="button" id="batchAdd" class="ghost" style="margin-top:8px"><span data-en="+ Add agent" data-id="+ Tambah agen">+ Add agent</span></button></div>
         <div class="note"><span data-en="One row per agent: just address and amount. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday." data-id="Satu baris per agen: cukup alamat dan nominal. Semua gaji dienkripsi dalam satu proof dan dibayar dalam satu transaksi, masing-masing dibatasi cap terenkripsi yang sama. Satu konfirmasi wallet untuk seluruh gajian.">One row per agent: just address and amount. All salaries are encrypted in one proof and paid in a single transaction, each capped by the same encrypted cap. One wallet confirmation for the whole payday.</span></div>
@@ -750,10 +750,10 @@ window.RP={toast,toastAction,get lang(){return lang;},go};
 /* Light live read; heavy Zama SDK bundle (6.4MB WASM) lazy-loads on first wallet action */
 (async()=>{try{
   const r=await fetch("https://bsc-testnet.bnbchain.org",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:"0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97",data:"0x0937e68a"},"latest"]})});
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:"0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be",data:"0x0937e68a"},"latest"]})});
   const j=await r.json();document.querySelector("#payCount").textContent=parseInt(j.result,16);
   const cs=document.querySelector("#chainStatus");
-  if(cs)cs.innerHTML="Canonical contract <code>0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97</code> · paymentCount <b>"+parseInt(j.result,16)+"</b> ● LIVE<br>Connect wallet to load the on-chain module (Zama SDK).";
+  if(cs)cs.innerHTML="Canonical contract <code>0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be</code> · paymentCount <b>"+parseInt(j.result,16)+"</b> ● LIVE<br>Connect wallet to load the on-chain module (Zama SDK).";
 }catch(e){document.querySelector("#payCount").textContent="—";}})();
 let rpLoaded=false,rpLoading=null;
 document.addEventListener("click",async e=>{
@@ -927,7 +927,7 @@ try{
   const wrap=document.getElementById("batchRows"); if(!wrap) return;
   const presets=["0x752f4aC8C2aa756010d0034f9FFDDCBa35835D15","0xCe9607ad0a40bd37D06C93cDCAe6FB80E9Cb69DF"];
   function addRow(addr){
-    if(wrap.children.length>=5){ if(window.toast) toast("Multi pay max 5 agents / Maksimal 5 agen"); return null; }
+    if(wrap.children.length>=10){ if(window.toast) toast("Multi pay max 10 agents / Maksimal 10 agen"); return null; }
     const row=document.createElement("div"); row.className="batch-row";
     row.innerHTML='<input class="batch-addr" placeholder="0x… agent address" autocomplete="off" spellcheck="false">'
       +'<input class="batch-amt" type="number" min="0" step="any" placeholder="250">'
@@ -965,10 +965,10 @@ try{
     </div>
     <p style="color:#bbb;line-height:1.6">No wallet connect needed to explore. An AI agent runs the confidential
     payday through our MCP server: <code>ritualpay_status</code>,
-    <code>ritualpay_mint_wrap</code>, <code>ritualpay_set_cap</code>, <code>ritualpay_pay_agent</code>, <code>ritualpay_multi_pay</code> (2–5 agents, ONE tx).
+    <code>ritualpay_mint_wrap</code>, <code>ritualpay_set_cap</code>, <code>ritualpay_pay_agent</code>, <code>ritualpay_multi_pay</code> (2–10 agents, ONE tx).
     Employer key stays local, never in the cloud.</p>
     <div style="margin:14px 0 6px;color:#eee;font-weight:800;letter-spacing:.04em">HOW IT WORKS</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">💬</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Human prompts</div><div style="color:#aaa;font-size:12px;line-height:1.45">“Payday for the team”</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🤖</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Agent calls MCP</div><div style="color:#aaa;font-size:12px;line-height:1.45">multi_pay tool</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🔐</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Salaries encrypted</div><div style="color:#aaa;font-size:12px;line-height:1.45">Zama FHE, one proof</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🛡️</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Cap enforced</div><div style="color:#aaa;font-size:12px;line-height:1.45">Over-cap settles 0</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">⚡</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">One transaction</div><div style="color:#aaa;font-size:12px;line-height:1.45">2–5 agents, amounts secret</div></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">💬</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Human prompts</div><div style="color:#aaa;font-size:12px;line-height:1.45">“Payday for the team”</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🤖</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Agent calls MCP</div><div style="color:#aaa;font-size:12px;line-height:1.45">multi_pay tool</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🔐</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Salaries encrypted</div><div style="color:#aaa;font-size:12px;line-height:1.45">Zama FHE, one proof</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">🛡️</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">Cap enforced</div><div style="color:#aaa;font-size:12px;line-height:1.45">Over-cap settles 0</div></div><div style="flex:1;min-width:92px;background:linear-gradient(160deg,#1c1a10,#111);border:1px solid #3a3418;border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:24px">⚡</div><div style="color:#f0b90b;font-weight:700;font-size:13px;margin:6px 0 4px">One transaction</div><div style="color:#aaa;font-size:12px;line-height:1.45">2–10 agents, amounts secret</div></div></div>
     <div style="margin:14px 0 6px;color:#eee;font-weight:800;letter-spacing:.04em">TRY THIS PROMPT</div>
     <pre id="mcpPrompt" style="background:#000;border:1px solid #3a3418;border-radius:12px;padding:12px;white-space:pre-wrap;color:#eee">ritualpay_mint_wrap 1000, ritualpay_set_cap 500, ritualpay_multi_pay AGENT-01 100 + TESTER 100</pre>
     <button id="mcpCopyPrompt" class="copy-btn">📋 Copy prompt for your agent</button>
@@ -1001,11 +1001,11 @@ node mcp/ritualpay-mcp.mjs</pre>
       var r=await fetch("https://bsc-testnet.bnbchain.org",{method:"POST",
         headers:{"content-type":"application/json"},
         body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{
-          to:"0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97",
+          to:"0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be",
           data:"0x0937e68a"},"latest"]})});
       var j=await r.json();
       var count=j.result?parseInt(j.result,16):"?";
-      out.textContent="ritualpay_status ✓\ncontract: 0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97\nchain: BSC testnet (97)\npaymentCount: "+count+"\n(no wallet connected — read-only test)";
+      out.textContent="ritualpay_status ✓\ncontract: 0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be\nchain: BSC testnet (97)\npaymentCount: "+count+"\n(no wallet connected — read-only test)";
     }catch(e){ out.textContent="Test failed: "+e.message; }
   };
 })();

@@ -1,0 +1,12 @@
+1
+00:00:00,500 --> 00:00:06,500
+Payday, team. Human prompts, the agent pays.
+
+2
+00:00:07,000 --> 00:00:13,500
+Five encrypted salaries, one transaction. Over-cap settles zero.
+
+3
+00:00:14,000 --> 00:00:21,000
+Nothing leaks. RitualPay — confidential AI-agent payroll.
+ritualpay.vercel.app

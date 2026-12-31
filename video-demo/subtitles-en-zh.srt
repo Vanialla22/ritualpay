@@ -1,0 +1,70 @@
+1
+00:00:01,500 --> 00:00:13,242
+Hi, I'm Vanilla. This is RitualPay — confidential payroll for AI agents. Salaries run onchain, but amounts stay locked from the public.
+大家好，我是 Vanilla。这是 RitualPay——为 AI 智能体打造的保密工资系统。工资在链上发放，但金额对公众保密。
+
+2
+00:00:13,242 --> 00:00:27,537
+On a normal blockchain, everyone can see who gets paid how much. Salary data is sensitive, so privacy is a necessity, not a bonus.
+在普通区块链上，所有人都能看到谁拿了多少工资。工资数据很敏感，所以隐私是必需品，不是附加功能。
+
+3
+00:00:27,537 --> 00:00:40,811
+RitualPay runs on BNB Smart Chain testnet with Zama FHE. Amounts are encrypted first, and the contract still computes without revealing them.
+RitualPay 运行在 BNB Smart Chain 测试网，使用 Zama FHE。金额先加密，合约仍可计算，却不会泄露数字。
+
+4
+00:00:40,811 --> 00:00:54,084
+We start at the dashboard. Network status, contract and payment count are read live from chain — real testnet data you can verify.
+我们从仪表盘开始。网络状态、合约和付款次数都直接从链上读取——是可验证的真实测试网数据。
+
+5
+00:00:54,084 --> 00:01:05,316
+The employer connects a wallet. That wallet owns the payroll, signs transactions, and is the one allowed to decrypt the balance.
+雇主连接钱包。这个钱包拥有工资系统、签署交易，也是唯一有权解密余额的人。
+
+6
+00:01:05,316 --> 00:01:15,526
+Then the employer deploys their own RitualPay. Every team gets its own payroll contract, not a shared one.
+然后雇主部署自己的 RitualPay。每个团队都有自己的工资合约，而不是共用别人的。
+
+7
+00:01:15,526 --> 00:01:25,737
+Mock tokens are wrapped into cUSDCMock, a confidential ERC-7984 token. From here, balances and transfers move encrypted.
+模拟代币被封装成 cUSDCMock，一种保密的 ERC-7984 代币。从这里开始，余额和转账都以加密形式进行。
+
+8
+00:01:25,737 --> 00:01:37,989
+The employer sets a salary cap — 500 in this demo. The cap is encrypted too, and FHE compares salary to cap without seeing either number.
+雇主设定工资上限——本演示中为 500。上限同样加密，FHE 在看不到数字的情况下完成比较。
+
+9
+00:01:37,989 --> 00:01:51,263
+Now we pay an agent 250. The transaction is onchain and the payment count rises, but the public only sees an encrypted handle.
+现在我们向智能体支付 250。交易已上链，付款次数增加，但公众只能看到加密句柄，看不到金额。
+
+10
+00:01:51,263 --> 00:02:03,516
+Then we try paying 900, above the 500 cap. It settles as zero. No error, no leak — the contract quietly refuses the excess.
+接着我们尝试支付 900，超过 500 上限。结果结算为零。没有报错，没有泄露——合约悄悄拒绝了超额部分。
+
+11
+00:02:03,516 --> 00:02:16,279
+To see the balance, press the eye button. A decryption request must be signed by the wallet. Without the owner, numbers stay hidden.
+想看余额，就点眼睛按钮。解密请求必须由钱包签名。没有所有者签名，数字始终隐藏。
+
+12
+00:02:16,279 --> 00:02:28,021
+After permission, the balance opens: 750. One thousand minus 250 — and the 900 attempt took nothing. The proof adds up.
+授权后余额显示：750。1000 减去 250，而 900 的尝试没有扣走任何金额。账目完全对得上。
+
+13
+00:02:28,021 --> 00:02:43,337
+Every activity is recorded with a transaction hash you can check on the explorer. Auditors can get selective access — transparent to those entitled, private to the public.
+每笔活动都有交易哈希，可在浏览器中核查。审计员可获得选择性访问——对有权限者透明，对公众保密。
+
+14
+00:02:43,337 --> 00:02:56,100
+That's RitualPay by Vanilla. Confidential AI-agent payroll, verified onchain, ready to grow toward mainnet. Thanks for watching!
+这就是 Vanilla 的 RitualPay。保密的 AI 智能体工资，链上可验证，准备迈向主网。感谢观看！
+

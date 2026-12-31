@@ -1,0 +1,68 @@
+1
+00:00:00,300 --> 00:00:06,900
+Hi, I'm Vanilla. This is RitualPay, confidential payroll for AI agents on BNB Smart Chain
+
+2
+00:00:06,900 --> 00:00:12,981
+testnet, powered by Zama FHE. On a public chain, payroll is basically public. Anyone can see
+
+3
+00:00:12,981 --> 00:00:17,032
+who got paid and how much. Salaries shouldn't be out in the open. RitualPay encrypts the
+
+4
+00:00:17,032 --> 00:00:23,690
+amounts. Your payroll. Your privacy. Powered by BNB Chain, Zama FHE and ERC-7984 cUSDCMock.
+
+5
+00:00:23,690 --> 00:00:29,029
+The balance stays as dots and only the owner can decrypt it. Here's the proof run with an encrypted
+
+6
+00:00:29,029 --> 00:00:38,669
+cap of 500. A payment of 250 settles. 900 is over the cap, but the contract doesn't revert. It quietly
+
+7
+00:00:38,669 --> 00:00:45,629
+settles as encrypted zero, so nobody learns the limit. AGENT-01 and tester show encrypted
+
+8
+00:00:45,629 --> 00:00:52,229
+balances. Each agent decrypts only their own. And these are the live contracts on BSC testnet.
+
+9
+00:00:52,229 --> 00:01:01,349
+RitualPay, cUSDCMock, and USDCMock. Now the flow. Step one, deploy your own ritual pay contract.
+
+10
+00:01:01,829 --> 00:01:10,149
+Step two, mint USDCMock. Wrap it to cUSDCMock and authorize the operator. Step three, set the
+
+11
+00:01:10,149 --> 00:01:18,629
+encrypted cap, 500. Step four, pay a single agent with the salary encrypted in the browser. Step four
+
+12
+00:01:18,629 --> 00:01:26,669
+B is the payday. Two to five agents in one transaction. One line per agent, address and salary. Here's a
+
+13
+00:01:26,669 --> 00:01:33,389
+three agent batch. One encrypted proof, one wallet confirmation, and the same encrypted cap on every
+
+14
+00:01:33,389 --> 00:01:42,669
+line. Privacy center keeps it plain. Encrypted salary, cap, totals, balance, public parties and timing.
+
+15
+00:01:42,669 --> 00:01:50,109
+Decrypt rights, employer, the paid agent, and an auditor, the employer grants on chain. These five
+
+16
+00:01:50,109 --> 00:01:58,189
+transactions are real BSC testnet proofs. The cap is set, 250 settles, and 900 over the cap settles
+
+17
+00:01:58,189 --> 00:02:03,789
+as encrypted zero. That's ritual pay. Your payroll. Your privacy.
+

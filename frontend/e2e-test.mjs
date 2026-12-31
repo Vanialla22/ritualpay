@@ -6,7 +6,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { ethers } from "ethers";
 
-const RPC = "https://bsc-testnet-rpc.publicnode.com";
+const RPC = "https://bsc-testnet.bnbchain.org";
 const provider = new ethers.JsonRpcProvider(RPC);
 const key = readFileSync(process.env.HOME + "/.config/ritualpay/demo-employer.key", "utf8").trim();
 const wallet = new ethers.Wallet(key.startsWith("0x") ? key : "0x" + key, provider);

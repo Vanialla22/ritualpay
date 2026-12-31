@@ -23,6 +23,11 @@ contract RitualPay is ZamaBscConfig {
     euint64 private _salaryCap;
     mapping(address => euint64) private _totalPaid;
     mapping(address => euint64) private _lastPaid;
+    /// @notice v3 encrypted payslips: one record per payment, so a slip
+    ///         decrypts THAT payment's amount (over-cap slip shows 0),
+    ///         not the agent's current total.
+    struct Payslip { address agent; uint256 blockNumber; euint64 amount; }
+    mapping(uint256 => Payslip) private _payslips;
     uint256 public paymentCount;
 
     event PayrollSent(address indexed agent, uint256 indexed paymentId);
@@ -58,7 +63,7 @@ contract RitualPay is ZamaBscConfig {
         return _pay(agent, FHE.fromExternal(encAmount, proof));
     }
 
-    /// @notice Payday: pay 2-5 agents in ONE transaction. All salaries
+    /// @notice Payday: pay 2-10 agents in ONE transaction. All salaries
     ///         are encrypted in a single Zama input proof; each row is
     ///         capped by the same encrypted salary cap (over-cap row
     ///         settles encrypted 0, the rest of the batch still pays).
@@ -67,7 +72,7 @@ contract RitualPay is ZamaBscConfig {
         externalEuint64[] calldata encAmounts,
         bytes calldata proof
     ) external onlyEmployer {
-        require(agents.length >= 2 && agents.length <= 5, "batch 2-5");
+        require(agents.length >= 2 && agents.length <= 10, "batch 2-10");
         require(agents.length == encAmounts.length, "length mismatch");
         for (uint256 i = 0; i < agents.length; i++) {
             _pay(agents[i], FHE.fromExternal(encAmounts[i], proof));
@@ -94,6 +99,10 @@ contract RitualPay is ZamaBscConfig {
         FHE.allow(_totalPaid[agent], agent);
 
         paymentCount += 1;
+        _payslips[paymentCount] = Payslip(agent, block.number, transferred);
+        FHE.allowThis(_payslips[paymentCount].amount);
+        FHE.allow(_payslips[paymentCount].amount, employer);
+        FHE.allow(_payslips[paymentCount].amount, agent);
         emit PayrollSent(agent, paymentCount);
     }
 
@@ -103,6 +112,14 @@ contract RitualPay is ZamaBscConfig {
         FHE.allow(_totalPaid[agent], auditor);
         FHE.allow(_lastPaid[agent], auditor);
         emit AuditorGranted(agent, auditor);
+    }
+
+    /// @notice Encrypted payslip for one payment: agent, block, amount handle.
+    function payslip(uint256 paymentId)
+        external view returns (address agent, uint256 blockNumber, euint64 amount)
+    {
+        Payslip storage p = _payslips[paymentId];
+        return (p.agent, p.blockNumber, p.amount);
     }
 
     function salaryCap() external view returns (euint64) { return _salaryCap; }

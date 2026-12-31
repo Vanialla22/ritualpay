@@ -1,0 +1,207 @@
+[
+ {
+  "start": 0.3,
+  "end": 9.3,
+  "text": "Hi, I'm Vanilla. This is Ritual Pay, confidential payroll for AI agents on B&B's Smart Chain Testnet, powered by Zama FHE."
+ },
+ {
+  "start": 9.3,
+  "end": 13.3,
+  "text": "On a public chain, payroll is basically public."
+ },
+ {
+  "start": 13.3,
+  "end": 16.3,
+  "text": "Anyone can see who got paid and how much."
+ },
+ {
+  "start": 16.3,
+  "end": 18.3,
+  "text": "Salaries shouldn't be out in the open."
+ },
+ {
+  "start": 18.3,
+  "end": 21.3,
+  "text": "Ritual Pay encrypts the amounts."
+ },
+ {
+  "start": 21.3,
+  "end": 22.3,
+  "text": "Your payroll."
+ },
+ {
+  "start": 22.3,
+  "end": 23.3,
+  "text": "Your privacy."
+ },
+ {
+  "start": 23.3,
+  "end": 31.3,
+  "text": "Powered by B&B chain, Zama FHE and ERC, 7984 CUSDC mock."
+ },
+ {
+  "start": 31.3,
+  "end": 35.3,
+  "text": "The balance stays as dots, and only the owner can decrypt it."
+ },
+ {
+  "start": 35.3,
+  "end": 39.3,
+  "text": "Here's the proof run with an encrypted cap of 500."
+ },
+ {
+  "start": 39.3,
+  "end": 42.3,
+  "text": "A payment of 250 settles."
+ },
+ {
+  "start": 42.3,
+  "end": 46.3,
+  "text": "900 is over the cap, but the contract doesn't revert."
+ },
+ {
+  "start": 46.3,
+  "end": 50.3,
+  "text": "It quietly settles as encrypted zero, so nobody learns the limit."
+ },
+ {
+  "start": 50.3,
+  "end": 52.3,
+  "text": "Agent."
+ },
+ {
+  "start": 52.3,
+  "end": 55.3,
+  "text": "Zero one and tester show encrypted balances."
+ },
+ {
+  "start": 55.3,
+  "end": 58.3,
+  "text": "Each agent decrypts only their own."
+ },
+ {
+  "start": 58.3,
+  "end": 61.3,
+  "text": "And these are the live contracts on BSC Testnet."
+ },
+ {
+  "start": 61.3,
+  "end": 65.3,
+  "text": "Ritual Pay, CUSDC mock, and USDC mock."
+ },
+ {
+  "start": 65.3,
+  "end": 67.3,
+  "text": "Now the flow."
+ },
+ {
+  "start": 67.3,
+  "end": 70.3,
+  "text": "Step one, deploy your own Ritual Pay contract."
+ },
+ {
+  "start": 70.3,
+  "end": 73.3,
+  "text": "Step two, Mint USDC mock."
+ },
+ {
+  "start": 73.3,
+  "end": 77.3,
+  "text": "Wrap it to CUSDC mock and authorize the operator."
+ },
+ {
+  "start": 77.3,
+  "end": 81.3,
+  "text": "Step three, set the encrypted cap, 500."
+ },
+ {
+  "start": 81.3,
+  "end": 86.3,
+  "text": "Step four, pay a single agent with the salary encrypted in the browser."
+ },
+ {
+  "start": 86.3,
+  "end": 88.3,
+  "text": "Step four, B is the payday."
+ },
+ {
+  "start": 88.3,
+  "end": 91.3,
+  "text": "Two to five agents in one transaction."
+ },
+ {
+  "start": 91.3,
+  "end": 95.3,
+  "text": "One line per agent, address and salary."
+ },
+ {
+  "start": 95.3,
+  "end": 97.3,
+  "text": "Here's a three agent batch."
+ },
+ {
+  "start": 97.3,
+  "end": 103.3,
+  "text": "One encrypted proof, one wallet confirmation, and the same encrypted cap on every line."
+ },
+ {
+  "start": 103.3,
+  "end": 105.3,
+  "text": "Privacy Center keeps it plain."
+ },
+ {
+  "start": 105.3,
+  "end": 109.3,
+  "text": "Encrypted salary, cap, totals, balance."
+ },
+ {
+  "start": 109.3,
+  "end": 111.3,
+  "text": "Public, parties and timing."
+ },
+ {
+  "start": 111.3,
+  "end": 118.3,
+  "text": "Decrypt rights, employer, the paid agent, and an auditor the employer grants on chain."
+ },
+ {
+  "start": 118.3,
+  "end": 122.3,
+  "text": "These five transactions are real BSC Testnet proofs."
+ },
+ {
+  "start": 122.3,
+  "end": 128.3,
+  "text": "The cap is set, 250 settles, and 900 over the cap settles as encrypted zero."
+ },
+ {
+  "start": 128.3,
+  "end": 130.84,
+  "text": "Cut."
+ },
+ {
+  "start": 130.84,
+  "end": 135.62,
+  "text": "That's a wrap, everyone."
+ },
+ {
+  "start": 135.62,
+  "end": 136.62,
+  "text": "Zero."
+ },
+ {
+  "start": 136.62,
+  "end": 138.62,
+  "text": "That's Ritual Pay."
+ },
+ {
+  "start": 138.62,
+  "end": 139.62,
+  "text": "Herald."
+ },
+ {
+  "start": 139.62,
+  "end": 140.62,
+  "text": "Your privacy."
+ }
+]
