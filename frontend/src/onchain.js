@@ -1238,11 +1238,11 @@ async function refreshPayslips() {
                ${slipItems.length ? slipItems.map(it =>
                  `<div style="display:flex;justify-content:space-between;border-top:1px dashed #c9c2a3;padding:8px 0">
                     <span>#${it.id} · ${short(it.agent)}</span>
-                    <b>${clear[it.amount] !== undefined ? fmt6(BigInt(clear[it.amount])) : "••••••"} cUSDCMock</b></div>`).join("")
+                    <b>${clear[it.amount] !== undefined ? fmt6(BigInt(clear[it.amount])) : "••••••"} cUSDCMock${clear[it.amount] !== undefined && BigInt(clear[it.amount]) === 0n ? ` <span style="color:#b3261e">(${L("over cap — settled 0", "over cap — settle 0")})</span>` : ""}</b></div>`).join("")
                  : (slipAmount && clear[slipAmount] !== undefined ? `<span style="font-size:26px">${L("This payment", "Pembayaran ini")}: <b>${fmt6(BigInt(clear[slipAmount]))} cUSDCMock</b></span><br>` : "")}
                ${L("Agent", "Agen")}: ${short(who)}<br>
                ${L("Block", "Blok")}: <b>#${e.blockNumber}</b>${stamps[e.blockNumber] ? " · " + new Date(stamps[e.blockNumber] * 1000).toLocaleString("sv-SE") : ""}<br>
-               <span style="color:#6b6b55;font-size:13px">${clear[total] !== undefined ? `${L("Agent total paid (current)", "Total dibayar agen (saat ini)")}: ${fmt6(BigInt(clear[total]))} cUSDCMock` : ""}</span><br>
+
                <span style="color:#6b6b55;font-size:12px">${L("Decrypted for you only · auto-hides in 10s", "Didekripsi untukmu saja · sembunyi 10 dtk")}</span>
                <button id="slipClose" style="display:block;width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#1a1a12;color:#ffd60a;font-weight:800">← ${L("Back", "Kembali")} / Close</button>
              </div>`;
