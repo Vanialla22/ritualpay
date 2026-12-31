@@ -737,13 +737,25 @@ async function requireWallet(btn) {
   $("#connectBtn")?.scrollIntoView({ behavior: "smooth", block: "center" });
   return false;
 }
+let sdkOffload = false;
 function getSdk() {
   if (!sdk) sdk = new ZamaSDK(createConfig({
     chains: [{ ...bscTestnet, network: RPC }],
     ethereum: wrappedEthereum(),
-    relayers: { [bscTestnet.id]: web({ offloadEncrypt: false, timeout: 5 * 60_000 }) },
+    relayers: { [bscTestnet.id]: web({ offloadEncrypt: sdkOffload, timeout: 5 * 60_000 }) },
   }));
   return sdk;
+}
+/* Encryption failed instantly 3x in OKX webview (31 Dec) while VM
+   Chromium worked: retry once with a fresh SDK in offload mode. */
+async function sdkEncrypt(values, contractAddress) {
+  const args = { values: values.map(value => ({ value, type: "euint64" })),
+    contractAddress, userAddress: account };
+  try { return await getSdk().encrypt(args); }
+  catch (e) {
+    sdk = null; sdkOffload = !sdkOffload;
+    return await getSdk().encrypt(args);
+  }
 }
 async function encryptValues(values, contractAddress, title, btn) {
   resetFlowClock();
@@ -755,9 +767,7 @@ async function encryptValues(values, contractAddress, title, btn) {
               "Semua nominal dienkripsi dalam satu proof sebelum sampai ke chain."),
   });
   try {
-    const { encryptedValues, inputProof } = await raceTimeout(getSdk().encrypt({
-      values: values.map(value => ({ value, type: "euint64" })),
-      contractAddress, userAddress: account }),
+    const { encryptedValues, inputProof } = await raceTimeout(sdkEncrypt(values, contractAddress),
       timeoutMs("encrypt", 120000),
       L("Encryption timed out after 120s", "Enkripsi timeout setelah 120 detik"));
     return { handles: encryptedValues.map(h => ethers.hexlify(h)),
@@ -784,8 +794,7 @@ async function encryptValue(value, contractAddress, title, btn) {
               "Nominal dienkripsi sebelum sampai ke chain. Di HP ini bisa makan waktu sebentar."),
   });
   try {
-    const { encryptedValues, inputProof } = await raceTimeout(getSdk().encrypt({
-      values: [{ value, type: "euint64" }], contractAddress, userAddress: account }),
+    const { encryptedValues, inputProof } = await raceTimeout(sdkEncrypt([value], contractAddress),
       timeoutMs("encrypt", 120000),
       L("Encryption timed out after 120s", "Enkripsi timeout setelah 120 detik"));
     return { handle: ethers.hexlify(encryptedValues[0]), proof: ethers.hexlify(inputProof) };
