@@ -1199,10 +1199,21 @@ async function refreshPayslips() {
         if (!await requireWallet(btn)) return;
         busy(btn, true, "…");
         try {
-          // v3: decrypt THIS payment's payslip handle when available.
+          // v3: resolve THIS tx's paymentId from its receipt logs, so
+          // slip id + block + amount all belong to the same payment.
           let who = e.args[0], last = ZERO_HANDLE, total = ZERO_HANDLE, slipAmount = null;
+          let slipId = e.args[1];
           try {
-            const slip = await r.payslip(e.args[1]);
+            const rc = await readProvider.getTransactionReceipt(e.transactionHash);
+            const topic = ethers.id("PayrollSent(address,uint256)");
+            const logs = (rc?.logs || []).filter(l =>
+              l.address.toLowerCase() === activeContract().toLowerCase() && l.topics[0] === topic);
+            if (logs.length) {
+              const parsed = logs.map(l => r.interface.parseLog(l));
+              const mineLog = parsed.find(x => x.args[0].toLowerCase() === who.toLowerCase()) || parsed[0];
+              slipId = mineLog.args[1]; who = mineLog.args[0];
+            }
+            const slip = await r.payslip(slipId);
             if (slip[2] !== ZERO_HANDLE) { who = slip[0]; slipAmount = slip[2]; }
           } catch (_) { /* v2 contract: totals fallback below */ }
           [last, total] = await Promise.all([
@@ -1218,7 +1229,7 @@ async function refreshPayslips() {
             timeoutMs("decrypt", 90000), L("Decrypt timed out after 90s", "Dekripsi timeout setelah 90 detik"));
           const slipHtml =
             `<div style="background:#fff8e1;color:#1a1a12;border-radius:16px;padding:22px;font-weight:600;max-width:420px;width:100%">
-               🧾 <b>${L("Salary slip", "Slip gaji")} #${e.args[1]}</b><br>
+               🧾 <b>${L("Salary slip", "Slip gaji")} #${slipId}</b><br>
                ${L("Block", "Blok")}: <b>#${e.blockNumber}</b>${stamps[e.blockNumber] ? " · " + new Date(stamps[e.blockNumber] * 1000).toLocaleString("sv-SE") : ""}<br>
                ${L("Agent", "Agen")}: ${short(who)}<br>
                ${clear[last] !== undefined ? `${L("Agent last paid (current)", "Terakhir dibayar agen (saat ini)")}: <b>${fmt6(BigInt(clear[last]))} cUSDCMock</b><br>` : ""}
