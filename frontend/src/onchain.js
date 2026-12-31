@@ -532,6 +532,42 @@ async function ensureChain() {
   }
   throw manualChainHelp(lastErr);
 }
+
+/* Connected state: menu shows address + copy, tBNB balance, disconnect
+   instead of Browser wallet / WalletConnect options (Vanilla, 31 Dec). */
+async function updateConnectUI() {
+  const panel = $("#accountPanel"), inj = $("#connectInjected"), wc = $("#connectWC");
+  const cb = $("#connectBtn");
+  if (!panel) return;
+  const on = !!account;
+  panel.hidden = !on;
+  if (inj) inj.style.display = on ? "none" : "";
+  if (wc) wc.style.display = on ? "none" : "";
+  if (cb) cb.textContent = on ? "● " + short(account) + " ▾" : "Connect wallet ▾";
+  if (!on) return;
+  const addrEl = $("#accountAddr");
+  if (addrEl) addrEl.textContent = account;
+  const balEl = $("#accountTbnb");
+  if (balEl) {
+    balEl.textContent = "tBNB: …";
+    try {
+      const wei = await readProvider.getBalance(account);
+      balEl.textContent = "tBNB: " + Number(ethers.formatEther(wei)).toFixed(4);
+    } catch (_) { balEl.textContent = "tBNB: —"; }
+  }
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest("#copyAccountBtn") && account) {
+    try { await navigator.clipboard.writeText(account); toast(L("Address copied ✓", "Alamat disalin ✓")); }
+    catch (_) { toast(account); }
+  }
+  if (e.target.closest("#disconnectBtn")) {
+    try { await wcProvider?.disconnect(); } catch (_) {}
+    account = null; signer = null; sdk = null; wcAccounts = null;
+    updateConnectUI();
+    toast(L("Wallet disconnected", "Wallet terputus"));
+  }
+});
 async function connect(btn) {
   ethereum = pickInjected();
   if (!ethereum) {
@@ -544,11 +580,12 @@ async function connect(btn) {
     const accounts = await ethereum.request({ method: "eth_requestAccounts" });
     await ensureChain();
     account = ethers.getAddress(accounts[0]);
-    const bp = new ethers.BrowserProvider(ethereum);
+    const bp = new ethers.BrowserProvider(ethereum, CHAIN_ID);
     signer = await bp.getSigner();
     sdk = null; // rebuilt lazily with this wallet
     const cb = $("#connectBtn");
     if (cb) cb.textContent = "● " + short(account);
+    updateConnectUI();
     toast(L("Wallet connected", "Wallet tersambung") + " " + short(account) + " · BSC testnet ✓");
     ethereum.on?.("accountsChanged", () => location.reload());
     ethereum.on?.("chainChanged", () => location.reload());
@@ -576,9 +613,10 @@ async function connectWalletConnect(btn) {
     ethereum = wcProvider;
     await ensureChain(); // switch-first; may repair the session on 97, wcAccounts refreshes there
     account = ethers.getAddress(wcAccounts[0]);
-    signer = await new ethers.BrowserProvider(ethereum).getSigner();
+    signer = await new ethers.BrowserProvider(ethereum, CHAIN_ID).getSigner();
     sdk = null; // rebuilt lazily with this wallet
     if (cb) cb.textContent = "● " + short(account);
+    updateConnectUI();
     toast(L("WalletConnect connected", "WalletConnect tersambung") + " " + short(account) + " · BSC testnet ✓");
     // NO reload on chain/accounts change for WalletConnect: the wallet
     // app switch fires these, and reloading dropped the connected
@@ -632,10 +670,10 @@ async function restoreWalletConnect() {
     ethereum = wcProvider;
     wcAccounts = wcProvider.accounts;
     account = ethers.getAddress(wcAccounts[0]);
-    signer = await new ethers.BrowserProvider(ethereum).getSigner();
+    signer = await new ethers.BrowserProvider(ethereum, CHAIN_ID).getSigner();
     sdk = null;
     const cb = $("#connectBtn");
-    if (cb) cb.textContent = "● " + short(account);
+    updateConnectUI();
     return true;
   } catch (_) { return false; }
 }
@@ -1053,7 +1091,7 @@ function wire() {
   const inj = pickInjected();
   if (inj) inj.request({ method: "eth_accounts" }).then(async accs => {
     if (accs?.length) { ethereum = inj; account = ethers.getAddress(accs[0]);
-      signer = await new ethers.BrowserProvider(inj).getSigner();
+      signer = await new ethers.BrowserProvider(inj, CHAIN_ID).getSigner();
       const cb = $("#connectBtn"); if (cb) cb.textContent = "● " + short(account);
       refreshReads(); }
   }).catch(() => {});

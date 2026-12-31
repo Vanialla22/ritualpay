@@ -376,6 +376,20 @@ footer b{color:var(--yellow)}
             <span class="co-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0b90b" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg></span>
             <span class="co-tx"><b>WalletConnect</b><small data-en="Scan QR or pick a wallet app (Reown)" data-id="Scan QR atau pilih aplikasi wallet (Reown)">Scan QR or pick a wallet app (Reown)</small></span>
           </button>
+          <div id="accountPanel" hidden>
+            <div style="padding:12px">
+              <div style="color:var(--muted);font-size:12px">Connected · BSC testnet</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                <code id="accountAddr" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px"></code>
+                <button class="copy-icon" id="copyAccountBtn" aria-label="Copy address" title="Copy address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+              </div>
+              <div id="accountTbnb" style="margin-top:10px;font-weight:800;color:var(--yellow)">tBNB: …</div>
+            </div>
+            <button class="connect-opt" id="disconnectBtn" role="menuitem">
+              <span class="co-ic">⏻</span>
+              <span class="co-tx"><b>Disconnect</b><small>Putuskan koneksi wallet</small></span>
+            </button>
+          </div>
         </div>
       </span>
     </div>
