@@ -110,7 +110,7 @@ async function callTool(name, args = {}) {
   }
   if (name === "ritualpay_multi_pay") {
     const rows = args.rows || [];
-    if (rows.length < 2 || rows.length > 5) throw new Error("Multi pay needs 2-10 agents");
+    if (rows.length < 2 || rows.length > 10) throw new Error("Multi pay needs 2-10 agents");
     const micros = rows.map(r => checkRow(r.address, r.amount));
     await assertEmployer(); await assertCap();
     const enc = await encrypt(micros);
