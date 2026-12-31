@@ -169,6 +169,7 @@ https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373
 
 | Component | Address |
 |---|---|
+| RitualPay v3 (current) | `0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be` |
 | RitualPay v2 | `0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97` |
 | cUSDCMock | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 | USDCMock | `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` |
@@ -181,7 +182,7 @@ https://repo.sourcify.dev/97/0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97
 The initial v1 deployment is also preserved as an earlier proof:
 `0x4287B2F2cA581fd7dcB1601E2409a69f1BED0FB9`
 
-**Note:** v1 does not support `payBatch`. Use a fresh v2 deployment for batch payroll.
+**Note:** v3 is current: batch 2–10 agents and encrypted payslips per payment. v1/v2 stay as earlier proofs; deploy fresh for v3 features.
 
 ## Testnet proofs
 
@@ -191,11 +192,16 @@ The following checks were completed on BNB Chain testnet:
 - **V2 batch check:** AGENT-01 received 100, TESTER received 100, and an over-cap 900 row settled as zero in one transaction.
 - **Browser end-to-end test:** connect wallet, deploy a contract, mint and wrap tokens, set encrypted cap to 500, pay 250, attempt an over-cap 900 payment, and decrypt a 750 cUSDCMock balance. Eight transactions succeeded with zero page errors.
 - **Mobile wallet test:** a manual test using OKX Wallet successfully decrypted a 1,000 cUSDCMock balance and set the cap.
+- **V3 payslip + batch-10 check:** batch of 10 agents in one transaction (10–90 each, last row 1,100 over the 1,000 cap settled 0); every item decrypts from its own payslip record.
 - **MCP test:** local MCP mint-and-wrap and batch payment flows were tested successfully.
 
 V2 batch transaction:
 
 https://testnet.bscscan.com/tx/0xcf287be27725a2d4de8b98bb0f0ab634898973e4556bdf967f55f3765adfc87c
+
+V3 batch-10 + payslips transaction:
+
+https://testnet.bscscan.com/tx/0x585126d91566ef909b95fd93e324e47c3c6c8311d8b7687e1927d2eecaacfaf0
 
 These are testnet demonstrations using mock tokens. They are not evidence of production readiness or an external security audit.
 
