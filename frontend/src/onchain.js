@@ -1146,8 +1146,11 @@ async function refreshPayslips() {
   if (!account) { list.innerHTML = `<p style="color:var(--muted);font-size:13px">${L("Connect wallet to load your payslips.", "Sambungkan wallet untuk memuat nota gajimu.")}</p>`; return; }
   try {
     const r = ritualRead();
-    const head = await readProvider.getBlockNumber();
-    let evs = await queryEvents(r, r.filters.PayrollSent(), head);
+    let evs = [];
+    try {
+      const head = await readProvider.getBlockNumber();
+      evs = await queryEvents(r, r.filters.PayrollSent(), head);
+    } catch (_) { evs = []; }
     if (!evs.length) {
       // Public RPCs rate-limit eth_getLogs ("limit exceeded", 31 Dec):
       // fall back to this device's recorded pay transactions.
