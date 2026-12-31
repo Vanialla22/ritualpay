@@ -371,7 +371,15 @@ async function currentChainId() {
   const id = await ethereum.request({ method: "eth_chainId" });
   return parseInt(id, 16);
 }
-const onTestnet = async () => await currentChainId().catch(() => null) === CHAIN_ID;
+const onTestnet = async () => {
+  // WalletConnect: eth_chainId is answered locally from the session's
+  // current chain and can stay stale after a successful switch prompt
+  // ("chain still not 97 after switch", real MetaMask 31 Dec). If the
+  // session grants eip155:97, writes route on 97 — that is the truth
+  // that matters, same as Veil Duel which never re-checks eth_chainId.
+  if (wcProvider && ethereum === wcProvider && wcSessionGrantsTestnet()) return true;
+  return await currentChainId().catch(() => null) === CHAIN_ID;
+};
 /* Error kinds so the final toast tells the truth:
    "manual"  = chain unknown to the wallet AND add-chain failed
                -> manual params + copy button is the right help.
