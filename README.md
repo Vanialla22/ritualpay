@@ -274,8 +274,8 @@ These are planned improvements, not features currently available:
 - Deploy to BNB Chain mainnet with real confidential assets and the Zama mainnet relayer.
 - Complete an external security audit before handling real funds.
 - Add recurring payroll and a stored agent roster.
-- Evaluate larger batches based on FHE computation limits.
-- Explore encrypted payslips and controlled sharing.
+- Evaluate batches larger than 10 based on FHE computation limits.
+- Controlled sharing of decrypted payslips with a chosen auditor.
 - Add scheduled MCP payroll preparation with explicit human approval before transactions are sent.
 
 ## Current limitations
