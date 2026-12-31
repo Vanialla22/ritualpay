@@ -181,7 +181,11 @@ https://testnet.bscscan.com/tx/0x46606a3dfe6ad50fa3ae8658bc25f593b6dab6777bc4373
 | USDCMock | `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` |
 | Registry | `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43` |
 
-RitualPay v2 has a Sourcify `exact_match` verification (match ID 64028408):
+RitualPay v3 has a Sourcify `exact_match` verification (match ID 64518883):
+
+https://repo.sourcify.dev/97/0x9C0D64EcAE4e95e78B91a8Fa40895d355F6Ee1Be
+
+RitualPay v2 also has a Sourcify `exact_match` verification (match ID 64028408):
 
 https://repo.sourcify.dev/97/0x9e062Cf93946E6107f86FAfD532F59Abe8cBaB97
 
