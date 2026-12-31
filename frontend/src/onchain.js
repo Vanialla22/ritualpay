@@ -592,6 +592,23 @@ function wrappedEthereum() {
         return await readProvider.call({ to: tx.to, data: tx.data, from: tx.from, value: tx.value });
       }
       if (method === "eth_chainId") return CHAIN_HEX;
+      const READ_METHODS = ["eth_gasPrice", "eth_maxPriorityFeePerGas",
+        "eth_feeHistory", "eth_getTransactionCount", "eth_getBlockByNumber",
+        "eth_getBlockByHash", "eth_getTransactionReceipt",
+        "eth_getTransactionByHash", "eth_getBalance", "eth_blockNumber",
+        "net_version", "eth_getCode", "eth_getStorageAt"];
+      if (READ_METHODS.includes(method)) {
+        for (const u of RPCS) {
+          try {
+            const r = await fetch(u, { method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: params || [] }) });
+            const j = await r.json();
+            if (j && "result" in j) return j.result;
+          } catch (_) {}
+        }
+        throw new Error("RPC unavailable for " + method);
+      }
       return ethereum.request({ method, params });
     },
     on: (...a) => ethereum.on?.(...a),
