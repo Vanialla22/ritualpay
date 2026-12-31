@@ -477,7 +477,21 @@ async function ensureChain() {
             "Menambah BSC testnet ke wallet kamu — setujui di aplikasi wallet…"));
     let addErr = null;
     try {
-      await ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] });
+      // Veil Duel pattern (31 Dec): when the session does not cover 97,
+      // provider.request() dies locally ("Missing or invalid chainId")
+      // before reaching the wallet. Route add-chain through the
+      // universal signer on a chain the session DOES cover.
+      const ns = wcProvider?.session?.namespaces?.eip155;
+      const route = ns?.chains?.[0] ||
+        ns?.accounts?.[0]?.split(":").slice(0, 2).join(":");
+      if (isWc && route && wcProvider.signer?.request)
+        await wcProvider.signer.request(
+          { method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] }, route);
+      else
+        await ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] });
+      // Give the session a moment to learn the new chain.
+      for (let i = 0; i < 10 && isWc && !wcSessionGrantsTestnet(); i++)
+        await new Promise(r => setTimeout(r, 1000));
     } catch (e) { addErr = e; }
     if (await onTestnet()) { toast(L("BSC testnet ready ✓", "BSC testnet siap ✓")); return; }
     lastErr = await trySwitch() || addErr || lastErr;

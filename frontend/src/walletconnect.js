@@ -38,7 +38,7 @@ export async function createWalletConnectProvider() {
     // front; a wallet that has the network (chain 0x61) grants it in
     // the first approval and no switch/add prompt follows.
     chains: [97],
-    optionalChains: [56],
+    optionalChains: [97, 56, 1],
     rpcMap: { 97: RPC, 56: "https://bsc-dataseed.bnbchain.org" },
     showQrModal: true,
     qrModalOptions: {
