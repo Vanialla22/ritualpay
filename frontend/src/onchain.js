@@ -62,7 +62,9 @@ function busy(btn, on, label) {
   }
 }
 function errText(e) {
-  const m = String(e?.shortMessage || e?.reason || e?.message || e);
+  let m = String(e?.shortMessage || e?.reason || e?.message || e);
+  const cause = e?.cause?.message || e?.cause || e?.data?.message;
+  if (cause && !m.includes(String(cause))) m += " — " + String(cause);
   if (/user rejected|denied|4001/i.test(m)) return L("Signature rejected in wallet", "Tanda tangan ditolak di wallet");
   return m.slice(0, 220);
 }
