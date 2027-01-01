@@ -151,6 +151,8 @@ The MCP server runs locally over stdio. This is intentional: the employer key st
 
 The key file is configured with `RITUALPAY_KEY_FILE`. The private key is not sent to the MCP client or exposed in the frontend. Without a configured key, tool discovery and `ritualpay_status` can still work; the key is only needed when a payment action is requested.
 
+To be explicit: the default contract is the canonical demo contract, which is practical for `ritualpay_status` and read-only exploration. The paying tools (`ritualpay_mint_wrap`, `ritualpay_set_cap`, `ritualpay_pay_agent`, `ritualpay_multi_pay`) only work when the local key is that contract's employer. So for real payday through MCP, deploy your own RitualPay contract (for example from the web app), then set `RITUALPAY_CONTRACT` to your contract and `RITUALPAY_KEY_FILE` to your employer key file. If the key is not the contract employer, the server refuses with an error naming both addresses instead of sending a transaction that would fail.
+
 ### Run the MCP server
 
 ```bash

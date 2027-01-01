@@ -42,7 +42,9 @@ async function assertCap() {
 async function assertEmployer() {
   const employer = await ritualRead.employer();
   if (wallet().address.toLowerCase() !== employer.toLowerCase())
-    throw new Error("Key file is not the contract employer");
+    throw new Error(`Key file ${wallet().address} is not the employer of contract ${RITUAL} (employer ${employer}). ` +
+      "For paying tools, deploy your own RitualPay contract and set RITUALPAY_CONTRACT to it and " +
+      "RITUALPAY_KEY_FILE to that contract employer's local key file. The default canonical contract is for status/read-only demo.");
 }
 function parseAmount(v, label = "Amount") {
   if (typeof v === "number" && !Number.isFinite(v)) throw new Error(`${label} must be a finite number`);
@@ -84,7 +86,7 @@ const TOOLS = [
       amount: { type: ["number", "string"], description: "Salary in cUSDCMock units, e.g. 250" } } } },
   { name: "ritualpay_multi_pay", description: "Payday: pay 2-10 agents in ONE transaction, all salaries encrypted, same encrypted cap per row",
     inputSchema: { type: "object", required: ["rows"], properties: {
-      rows: { type: "array", minItems: 2, maxItems: 5, items: { type: "object",
+      rows: { type: "array", minItems: 2, maxItems: 10, items: { type: "object",
         required: ["address", "amount"], properties: {
           address: { type: "string" }, amount: { type: ["number", "string"] } } } } } } },
   { name: "ritualpay_mint_wrap", description: "Mint free USDCMock and wrap to confidential cUSDCMock, authorize RitualPay operator",
@@ -156,7 +158,7 @@ async function handle(line) {
     if (method === "initialize") send({ jsonrpc: "2.0", id, result: {
       protocolVersion: params?.protocolVersion || "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "ritualpay-mcp", version: "0.1.1" } } });
+      serverInfo: { name: "ritualpay-mcp", version: "0.1.2" } } });
     else if (method === "ping") send({ jsonrpc: "2.0", id, result: {} });
     else if (method === "tools/list") send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
     else if (method === "tools/call") {
